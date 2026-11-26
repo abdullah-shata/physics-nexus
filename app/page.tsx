@@ -1,69 +1,156 @@
-import Image from "next/image";
+"use client";
+import React, { useState } from "react";
+import { Cpu, Zap, Activity, Waves } from "lucide-react";
+import MechanicsLab from "./MechanicsLab";
+import HybridLab from "./HybridLab";
+import WavesLab from "./WavesLab";
 
-export default function Home() {
+export default function PhysicsNexus() {
+  const [activeTab, setActiveTab] = useState("hybrid");
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+    <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans">
+      <header className="border-b border-slate-800 bg-[#0F1626] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden border-2 border-cyan-500/40 shadow-[0_0_15px_rgba(34,211,238,0.2)] flex-shrink-0 bg-[#0B0F19]">
+            <img
+              src="/hue-logo.png"
+              alt="HUE PhysicsNexus Logo"
+              className="w-full h-full object-cover scale-110 transition-transform hover:scale-115"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-bold tracking-wide text-white">
+                Physics<span className="text-cyan-400">Nexus</span>
+              </h1>
+              <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                HUE Edition
+              </span>
+            </div>
+            <p className="text-[11px] sm:text-xs text-slate-400">
+              Faculty of Artificial Intelligence — Horus University in Egypt
+            </p>
+          </div>
         </div>
+
+        <nav className="w-full lg:w-auto grid grid-cols-2 sm:flex gap-2 bg-[#0B0F19] p-1.5 rounded-xl border border-slate-800">
+          <button
+            onClick={() => setActiveTab("hybrid")}
+            className={`flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-lg text-xs font-medium transition ${
+              activeTab === "hybrid"
+                ? "bg-cyan-500 text-slate-950 font-bold"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            <Activity className="w-4 h-4 shrink-0" />
+            <span>Electromechanical</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("mechanics")}
+            className={`flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-lg text-xs font-medium transition ${
+              activeTab === "mechanics"
+                ? "bg-orange-500 text-slate-950 font-bold"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            <Cpu className="w-4 h-4 shrink-0" />
+            <span>Mechanics Lab</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("waves")}
+            className={`flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-lg text-xs font-medium transition ${
+              activeTab === "waves"
+                ? "bg-purple-500 text-slate-950 font-bold"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            <Waves className="w-4 h-4 shrink-0" />
+            <span>Waves & Optics</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("circuits")}
+            className={`flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-lg text-xs font-medium transition ${
+              activeTab === "circuits"
+                ? "bg-emerald-500 text-slate-950 font-bold"
+                : "text-slate-400 hover:text-white"
+            }`}
+          >
+            <Zap className="w-4 h-4 shrink-0" />
+            <span>Circuits Simulator</span>
+          </button>
+        </nav>
+      </header>
+
+      <main className="flex-1 p-3 sm:p-6">
+        {activeTab === "hybrid" && <HybridLab />}
+        {activeTab === "mechanics" && <MechanicsLab />}
+        {activeTab === "waves" && <WavesLab />}
+        {activeTab === "circuits" && (
+          <div className="flex flex-col gap-3 h-[80vh]">
+            <div className="bg-[#0F1626] border border-slate-800 px-3 sm:px-4 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-emerald-400">
+                Curriculum Circuit Presets:
+              </span>
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                {[
+                  {
+                    name: "Ohm's Law & Resistors",
+                    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=ohms.txt",
+                  },
+                  {
+                    name: "Series & Parallel",
+                    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=voltdivide.txt",
+                  },
+                  {
+                    name: "Capacitor (RC Circuit)",
+                    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=cap.txt",
+                  },
+                  {
+                    name: "Wheatstone Bridge",
+                    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=wheatstone.txt",
+                  },
+                  {
+                    name: "AC RLC Resonance",
+                    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=lrc.txt",
+                  },
+                ].map((preset) => (
+                  <button
+                    key={preset.name}
+                    onClick={() => {
+                      const iframe = document.getElementById(
+                        "circuit-frame"
+                      ) as HTMLIFrameElement;
+                      if (iframe) iframe.src = preset.url;
+                    }}
+                    className="text-[11px] sm:text-xs bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 border border-slate-700 px-2.5 sm:px-3 py-1 rounded-lg transition"
+                  >
+                    {preset.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex-1 border border-slate-800 rounded-2xl overflow-hidden bg-white">
+              <iframe
+                id="circuit-frame"
+                src="https://www.falstad.com/circuit/circuitjs.html?startCircuit=ohms.txt"
+                className="w-full h-full border-0"
+                title="Circuit Simulator"
+              />
+            </div>
+          </div>
+        )}
       </main>
+
+      <footer className="border-t border-slate-800/80 bg-[#0F1626] px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <span>Horus University in Egypt (HUE) — Department of Intelligent Systems</span>
+        <span>Virtual Physics & Electromechanical Simulation Platform</span>
+      </footer>
     </div>
   );
 }
