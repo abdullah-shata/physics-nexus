@@ -1,12 +1,11 @@
 "use client";
 import React, { useState } from "react";
-import { Cpu, Zap, Activity, Waves } from "lucide-react";
+import { Cpu, Zap, Waves } from "lucide-react";
 import MechanicsLab from "./MechanicsLab";
-import HybridLab from "./HybridLab";
 import WavesLab from "./WavesLab";
 
 export default function PhysicsNexus() {
-  const [activeTab, setActiveTab] = useState("hybrid");
+  const [activeTab, setActiveTab] = useState("mechanics");
 
   return (
     <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans">
@@ -35,22 +34,10 @@ export default function PhysicsNexus() {
           </div>
         </div>
 
-        <nav className="w-full lg:w-auto grid grid-cols-2 sm:flex gap-2 bg-[#0B0F19] p-1.5 rounded-xl border border-slate-800">
-          <button
-            onClick={() => setActiveTab("hybrid")}
-            className={`flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-lg text-xs font-medium transition ${
-              activeTab === "hybrid"
-                ? "bg-cyan-500 text-slate-950 font-bold"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <Activity className="w-4 h-4 shrink-0" />
-            <span>Electromechanical</span>
-          </button>
-
+        <nav className="w-full lg:w-auto grid grid-cols-3 sm:flex gap-2 bg-[#0B0F19] p-1.5 rounded-xl border border-slate-800">
           <button
             onClick={() => setActiveTab("mechanics")}
-            className={`flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-lg text-xs font-medium transition ${
+            className={`flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition ${
               activeTab === "mechanics"
                 ? "bg-orange-500 text-slate-950 font-bold"
                 : "text-slate-400 hover:text-white"
@@ -62,19 +49,19 @@ export default function PhysicsNexus() {
 
           <button
             onClick={() => setActiveTab("waves")}
-            className={`flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-lg text-xs font-medium transition ${
+            className={`flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition ${
               activeTab === "waves"
                 ? "bg-purple-500 text-slate-950 font-bold"
                 : "text-slate-400 hover:text-white"
             }`}
           >
             <Waves className="w-4 h-4 shrink-0" />
-            <span>Waves & Optics</span>
+            <span>Wave Mechanics</span>
           </button>
 
           <button
             onClick={() => setActiveTab("circuits")}
-            className={`flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-lg text-xs font-medium transition ${
+            className={`flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition ${
               activeTab === "circuits"
                 ? "bg-emerald-500 text-slate-950 font-bold"
                 : "text-slate-400 hover:text-white"
@@ -87,7 +74,6 @@ export default function PhysicsNexus() {
       </header>
 
       <main className="flex-1 p-3 sm:p-6">
-        {activeTab === "hybrid" && <HybridLab />}
         {activeTab === "mechanics" && <MechanicsLab />}
         {activeTab === "waves" && <WavesLab />}
         {activeTab === "circuits" && (
@@ -149,7 +135,7 @@ export default function PhysicsNexus() {
 
       <footer className="border-t border-slate-800/80 bg-[#0F1626] px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
         <span>Horus University in Egypt (HUE) — Department of Intelligent Systems</span>
-        <span>Virtual Physics & Electromechanical Simulation Platform</span>
+        <span>Advanced Physics & Wave Mechanics Simulation Platform</span>
       </footer>
     </div>
   );
