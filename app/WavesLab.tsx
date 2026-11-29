@@ -1,9 +1,12 @@
 "use client";
-import React, { useState, useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { LineChart, Line, YAxis, CartesianGrid, ResponsiveContainer, ReferenceLine } from "recharts";
 import { Waves, Radio, BookOpen, Gauge, Lightbulb, Atom } from "lucide-react";
-
-type WaveMode = "superposition" | "standing" | "packet";
+import {
+  deriveWaveValues,
+  generateWaveChartData,
+  type WaveMode,
+} from "../lib/physics/waves";
 
 export default function WavesLab() {
   const [mode, setMode] = useState<WaveMode>("superposition");
@@ -17,67 +20,30 @@ export default function WavesLab() {
   const [quantumView, setQuantumView] = useState(false);
   const [dispersionFactor, setDispersionFactor] = useState(0.65);
 
-  const f1Hz = freq1 * 100;
-  const f2Hz = freq2 * 100;
-  const wavelength1 = mediumSpeed / f1Hz;
-  const waveNumberK = (2 * Math.PI) / wavelength1;
-  const angularFreqW = 2 * Math.PI * f1Hz;
-  const phaseVelocity = angularFreqW / waveNumberK;
-  const groupVelocity = phaseVelocity * dispersionFactor;
-  const phaseRad = (phaseDeg * Math.PI) / 180;
+  const {
+    f1Hz,
+    f2Hz,
+    wavelength1,
+    waveNumberK,
+    phaseVelocity,
+    groupVelocity,
+  } = deriveWaveValues(mediumSpeed, freq1, freq2, phaseDeg, dispersionFactor);
 
-  const data = useMemo(() => {
-    const points = [];
-    if (mode === "superposition") {
-      for (let x = 0; x <= 100; x += 1) {
-        const spatialX = x * 0.04;
-        const y1 = amp1 * Math.sin(waveNumberK * spatialX);
-        const y2 = amp2 * Math.sin(((2 * Math.PI * f2Hz) / mediumSpeed) * spatialX + phaseRad);
-        points.push({
-          x,
-          primary: Number(y1.toFixed(2)),
-          secondary: Number(y2.toFixed(2)),
-          resultant: Number((y1 + y2).toFixed(2)),
-        });
-      }
-    } else if (mode === "standing") {
-      const stringLength = 0.85;
-      for (let x = 0; x <= 100; x += 1) {
-        const normX = x / 100;
-        const psi = Math.sin(harmonic * Math.PI * normX);
-        if (quantumView) {
-          const probDensity = amp1 * 2 * Math.pow(psi, 2);
-          points.push({
-            x,
-            primary: Number(probDensity.toFixed(2)),
-            secondary: 0,
-            resultant: Number((amp1 * 1.4 * psi).toFixed(2)),
-          });
-        } else {
-          const env = amp1 * 1.6 * psi;
-          points.push({
-            x,
-            primary: Number(env.toFixed(2)),
-            secondary: Number((-env).toFixed(2)),
-            resultant: 0,
-          });
-        }
-      }
-    } else {
-      for (let x = 0; x <= 120; x += 1) {
-        const pos = (x - 60) * 0.12;
-        const envelope = amp1 * 1.8 * Math.exp(-0.18 * pos * pos);
-        const carrier = envelope * Math.cos(freq1 * 1.8 * pos);
-        points.push({
-          x,
-          primary: Number(carrier.toFixed(2)),
-          secondary: Number(envelope.toFixed(2)),
-          resultant: Number((-envelope).toFixed(2)),
-        });
-      }
-    }
-    return points;
-  }, [mode, mediumSpeed, freq1, amp1, freq2, amp2, phaseRad, harmonic, quantumView, waveNumberK, f2Hz]);
+  const data = useMemo(
+    () =>
+      generateWaveChartData(
+        mode,
+        mediumSpeed,
+        freq1,
+        amp1,
+        freq2,
+        amp2,
+        phaseDeg,
+        harmonic,
+        quantumView,
+      ),
+    [mode, mediumSpeed, freq1, amp1, freq2, amp2, phaseDeg, harmonic, quantumView],
+  );
 
   const getDeckInfo = () => {
     if (mode === "superposition") {

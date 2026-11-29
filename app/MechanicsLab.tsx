@@ -2,6 +2,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import Matter from "matter-js";
 import { Sliders, Play, Target, Calculator, BookOpen, Gauge, Lightbulb } from "lucide-react";
+import {
+  atwoodTelemetry,
+  circularTelemetry,
+  freeFallTelemetry,
+  frictionTelemetry,
+  pendulumTelemetry,
+  projectileTelemetry,
+  realGravity,
+} from "../lib/physics/mechanics";
 
 type ExperimentType =
   | "atwood"
@@ -13,8 +22,28 @@ type ExperimentType =
   | "cradle"
   | "spring";
 
+type MechanicsParameters = {
+  gravity: number;
+  restitution: number;
+  resetKey: number;
+  launchAngle: number;
+  launchPower: number;
+  targetDistance: number;
+  mass1: number;
+  mass2: number;
+  frictionCoeff: number;
+  appliedForce: number;
+  lengthOrRadius: number;
+  angularSpeed: number;
+};
+
+type SceneRuntime = {
+  update: (parameters: MechanicsParameters) => void;
+};
+
 export default function MechanicsLab() {
   const sceneRef = useRef<HTMLDivElement>(null);
+  const sceneRuntimeRef = useRef<SceneRuntime | null>(null);
   const [experiment, setExperiment] = useState<ExperimentType>("atwood");
   const [gravity, setGravity] = useState(1);
   const [restitution, setRestitution] = useState(0.9);
@@ -33,17 +62,18 @@ export default function MechanicsLab() {
   const [lengthOrRadius, setLengthOrRadius] = useState(180);
   const [angularSpeed, setAngularSpeed] = useState(0.05);
 
-  const gReal = gravity * 9.8;
-  const v0Real = launchPower * 1.15;
-  const theoreticalRange = ((v0Real * v0Real * Math.sin((2 * launchAngle * Math.PI) / 180)) / gReal).toFixed(1);
-  const maxHeight = ((Math.pow(v0Real * Math.sin((launchAngle * Math.PI) / 180), 2)) / (2 * gReal)).toFixed(1);
-  const flightTime = ((2 * v0Real * Math.sin((launchAngle * Math.PI) / 180)) / gReal).toFixed(2);
+  const gReal = realGravity(gravity);
+  const projectile = projectileTelemetry(gravity, launchAngle, launchPower);
+  const theoreticalRange = projectile.theoreticalRange.toFixed(1);
+  const maxHeight = projectile.maxHeight.toFixed(1);
+  const flightTime = projectile.flightTime.toFixed(2);
 
   const getExperimentInfo = () => {
     switch (experiment) {
       case "atwood": {
-        const accel = (((mass2 - mass1) / (mass1 + mass2)) * gReal).toFixed(2);
-        const tension = (((2 * mass1 * mass2) / (mass1 + mass2)) * gReal).toFixed(2);
+        const atwood = atwoodTelemetry(mass1, mass2, gravity);
+        const accel = atwood.acceleration.toFixed(2);
+        const tension = atwood.tension.toFixed(2);
         return {
           title: "Atwood's Machine (Newton's 2nd Law)",
           formula: "a = [(m₂ - m₁) / (m₁ + m₂)] · g   |   T = [2m₁m₂ / (m₁ + m₂)] · g",
@@ -67,9 +97,9 @@ export default function MechanicsLab() {
           challenge: `Set Target Distance to ${targetDistance}m, calculate θ and v₀ using the formula, and hit the green target.`,
         };
       case "pendulum": {
-        const L_m = lengthOrRadius / 100;
-        const period = (2 * Math.PI * Math.sqrt(L_m / gReal)).toFixed(2);
-        const freq = (1 / Number(period)).toFixed(2);
+        const pendulum = pendulumTelemetry(lengthOrRadius, gravity);
+        const period = pendulum.period.toFixed(2);
+        const freq = pendulum.frequency.toFixed(2);
         return {
           title: "Simple Harmonic Motion (Pendulum)",
           formula: "T = 2π · √(L / g)   |   f = 1 / T",
@@ -82,8 +112,7 @@ export default function MechanicsLab() {
         };
       }
       case "freefall": {
-        const dropHeight = 10;
-        const impactVel = Math.sqrt(2 * gReal * dropHeight).toFixed(2);
+        const impactVel = freeFallTelemetry(gravity).impactVelocity.toFixed(2);
         return {
           title: "Galileo's Equivalence Principle (Vacuum Fall)",
           formula: "y = ½ g t²   |   v_f = √(2 · g · h)",
@@ -96,10 +125,9 @@ export default function MechanicsLab() {
         };
       }
       case "circular": {
-        const r_m = Math.min(160, lengthOrRadius * 0.75) / 50;
-        const omega = angularSpeed * 60;
-        const v_tan = (omega * r_m).toFixed(2);
-        const fc = (mass1 * omega * omega * r_m).toFixed(1);
+        const circular = circularTelemetry(lengthOrRadius, angularSpeed, mass1);
+        const v_tan = circular.tangentialSpeed.toFixed(2);
+        const fc = circular.centripetalForce.toFixed(1);
         return {
           title: "Uniform Circular Motion & Centripetal Force",
           formula: "F_c = m · ω² · r = (m · v²) / r",
@@ -112,9 +140,9 @@ export default function MechanicsLab() {
         };
       }
       case "friction": {
-        const normalForce = mass1 * gReal;
-        const maxStaticFriction = (frictionCoeff * 1.2 * normalForce).toFixed(1);
-        const kineticFriction = (frictionCoeff * normalForce).toFixed(1);
+        const friction = frictionTelemetry(mass1, gravity, frictionCoeff);
+        const maxStaticFriction = friction.maxStaticFriction.toFixed(1);
+        const kineticFriction = friction.kineticFriction.toFixed(1);
         return {
           title: "Kinetic & Static Friction (Newton's Laws)",
           formula: "f_k = μ_k · N   |   F_net = F_applied - f_k = m · a",
@@ -153,12 +181,16 @@ export default function MechanicsLab() {
 
   const info = getExperimentInfo();
 
+  /* The scene lifecycle intentionally depends only on experiment.
+     Parameter changes are synchronized in place by the following effect. */
+  /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(() => {
     if (!sceneRef.current) return;
 
     const { Engine, Render, Runner, Bodies, Composite, Constraint, Mouse, MouseConstraint, Body, Events } = Matter;
     const engine = Engine.create();
     engine.gravity.y = gravity;
+    let updateScene: ((parameters: MechanicsParameters) => void) | null = null;
 
     const width = sceneRef.current.clientWidth || 340;
     const isMobile = width < 640;
@@ -179,7 +211,7 @@ export default function MechanicsLab() {
 
       let offset = 0;
       let vel = 0;
-      const accel = ((mass2 - mass1) / (mass1 + mass2)) * gReal * 0.04;
+      let accel = ((mass2 - mass1) / (mass1 + mass2)) * gReal * 0.04;
 
       const pulley = Bodies.circle(pulleyX, pulleyY, pulleyRadius, {
         isStatic: true,
@@ -190,6 +222,10 @@ export default function MechanicsLab() {
       const size1 = (isMobile ? 30 : 36) + mass1 * 2.8;
       const size2 = (isMobile ? 30 : 36) + mass2 * 2.8;
       const baseY = isMobile ? 195 : 230;
+      let currentSize1 = size1;
+      let currentSize2 = size2;
+      let currentMass1 = mass1;
+      let currentMass2 = mass2;
 
       const box1 = Bodies.rectangle(pulleyX - pulleyRadius, baseY, size1, size1, {
         isStatic: true,
@@ -224,30 +260,51 @@ export default function MechanicsLab() {
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(pulleyX - pulleyRadius, pulleyY);
-        ctx.lineTo(box1.position.x, box1.position.y - size1 / 2);
+        ctx.lineTo(box1.position.x, box1.position.y - currentSize1 / 2);
         ctx.moveTo(pulleyX + pulleyRadius, pulleyY);
-        ctx.lineTo(box2.position.x, box2.position.y - size2 / 2);
+        ctx.lineTo(box2.position.x, box2.position.y - currentSize2 / 2);
         ctx.stroke();
 
         ctx.fillStyle = "#0B0F19";
         ctx.font = "bold 11px monospace";
-        ctx.fillText(`${mass1}kg`, box1.position.x - 14, box1.position.y + 4);
-        ctx.fillText(`${mass2}kg`, box2.position.x - 14, box2.position.y + 4);
+        ctx.fillText(`${currentMass1}kg`, box1.position.x - 14, box1.position.y + 4);
+        ctx.fillText(`${currentMass2}kg`, box2.position.x - 14, box2.position.y + 4);
       });
 
       Composite.add(engine.world, [pulley, axle, box1, box2]);
+      updateScene = (parameters) => {
+        const accelNext = ((parameters.mass2 - parameters.mass1) / (parameters.mass1 + parameters.mass2)) * realGravity(parameters.gravity) * 0.04;
+        const desiredSize1 = (isMobile ? 30 : 36) + parameters.mass1 * 2.8;
+        const desiredSize2 = (isMobile ? 30 : 36) + parameters.mass2 * 2.8;
+        offset = 0;
+        vel = 0;
+        // Reuse the same bodies while reflecting the changed masses.
+        Body.scale(box1, desiredSize1 / currentSize1, desiredSize1 / currentSize1);
+        Body.scale(box2, desiredSize2 / currentSize2, desiredSize2 / currentSize2);
+        currentSize1 = desiredSize1;
+        currentSize2 = desiredSize2;
+        currentMass1 = parameters.mass1;
+        currentMass2 = parameters.mass2;
+        Body.setPosition(box1, { x: pulleyX - pulleyRadius, y: baseY });
+        Body.setPosition(box2, { x: pulleyX + pulleyRadius, y: baseY });
+        // Keep the existing beforeUpdate handler in sync with the new acceleration.
+        accel = accelNext;
+      };
     } else if (experiment === "projectile") {
       const originX = isMobile ? 40 : 65;
       const groundY = height - 35;
       const scale = isMobile ? 5.5 : 9.5;
       const ground = Bodies.rectangle(width / 2, height - 18, width, 36, { isStatic: true, render: { fillStyle: "#1E293B" } });
-      const targetX = Math.min(width - 30, originX + targetDistance * scale);
+      let currentTargetX = Math.min(width - 30, originX + targetDistance * scale);
+      let currentTargetDistance = targetDistance;
+      let currentLaunchRad = (launchAngle * Math.PI) / 180;
+      const targetX = currentTargetX;
       const target = Bodies.rectangle(targetX, groundY - 22, 32, 44, {
         restitution: 0.3,
         render: { fillStyle: "#10B981", strokeStyle: "#34D399", lineWidth: 2 },
       });
 
-      const rad = (launchAngle * Math.PI) / 180;
+      const rad = currentLaunchRad;
       const projectile = Bodies.circle(originX + Math.cos(rad) * 32, groundY - 18 - Math.sin(rad) * 32, 10, {
         restitution,
         frictionAir: 0.002,
@@ -256,6 +313,7 @@ export default function MechanicsLab() {
 
       const trail: { x: number; y: number }[] = [];
       const speedFactor = isMobile ? 0.75 : 0.98;
+      let currentResetKey = resetKey;
 
       if (resetKey > 0) {
         Body.setVelocity(projectile, {
@@ -267,7 +325,7 @@ export default function MechanicsLab() {
       }
 
       Events.on(engine, "afterUpdate", () => {
-        if (resetKey > 0 && projectile.position.y < groundY - 10 && projectile.position.x < width) {
+        if (currentResetKey > 0 && projectile.position.y < groundY - 10 && projectile.position.x < width) {
           trail.push({ x: projectile.position.x, y: projectile.position.y });
         }
       });
@@ -302,7 +360,7 @@ export default function MechanicsLab() {
 
         ctx.save();
         ctx.translate(originX, groundY - 18);
-        ctx.rotate(-rad);
+        ctx.rotate(-currentLaunchRad);
         ctx.fillStyle = "#38BDF8";
         ctx.fillRect(0, -7, 36, 14);
         ctx.restore();
@@ -317,10 +375,38 @@ export default function MechanicsLab() {
 
         ctx.fillStyle = "#10B981";
         ctx.font = "bold 11px sans-serif";
-        ctx.fillText(`${targetDistance}m`, targetX - 14, groundY - 52);
+        ctx.fillText(`${currentTargetDistance}m`, currentTargetX - 14, groundY - 52);
       });
 
       Composite.add(engine.world, [ground, target, projectile]);
+      updateScene = (parameters) => {
+        engine.gravity.y = parameters.gravity;
+        const radNext = (parameters.launchAngle * Math.PI) / 180;
+        const targetXNext = Math.min(width - 30, originX + parameters.targetDistance * scale);
+        currentLaunchRad = radNext;
+        currentTargetX = targetXNext;
+        currentTargetDistance = parameters.targetDistance;
+        currentResetKey = parameters.resetKey;
+        projectile.restitution = parameters.restitution;
+        Body.setPosition(target, { x: targetXNext, y: groundY - 22 });
+        Body.setPosition(projectile, {
+          x: originX + Math.cos(radNext) * 32,
+          y: groundY - 18 - Math.sin(radNext) * 32,
+        });
+        Body.setVelocity(projectile, { x: 0, y: 0 });
+        Body.setAngularVelocity(projectile, 0);
+        if (parameters.resetKey > 0) {
+          const speedFactor = isMobile ? 0.75 : 0.98;
+          Body.setStatic(projectile, false);
+          Body.setVelocity(projectile, {
+            x: Math.cos(radNext) * parameters.launchPower * speedFactor,
+            y: -Math.sin(radNext) * parameters.launchPower * speedFactor,
+          });
+        } else {
+          Body.setStatic(projectile, true);
+        }
+        trail.length = 0;
+      };
     } else if (experiment === "pendulum") {
       const len = isMobile ? Math.min(180, lengthOrRadius * 0.75) : lengthOrRadius;
       const anchor = { x: width / 2, y: 45 };
@@ -338,6 +424,15 @@ export default function MechanicsLab() {
         render: { strokeStyle: "#38BDF8", lineWidth: 3 },
       });
       Composite.add(engine.world, [bob, rod]);
+      updateScene = (parameters) => {
+        const lenNext = isMobile ? Math.min(180, parameters.lengthOrRadius * 0.75) : parameters.lengthOrRadius;
+        rod.length = lenNext;
+        rod.stiffness = 1;
+        Body.setPosition(bob, { x: width / 2 + lenNext * 0.7, y: 45 + lenNext * 0.7 });
+        Body.setVelocity(bob, { x: 0, y: 0 });
+        Body.setAngularVelocity(bob, 0);
+        engine.gravity.y = parameters.gravity;
+      };
     } else if (experiment === "freefall") {
       const ground = Bodies.rectangle(width / 2, height - 18, width, 36, { isStatic: true, render: { fillStyle: "#1E293B" } });
       const lightBall = Bodies.circle(width / 2 - 70, 65, 16, {
@@ -353,18 +448,30 @@ export default function MechanicsLab() {
         render: { fillStyle: "#F97316" },
       });
       Composite.add(engine.world, [ground, lightBall, heavyBall]);
+      updateScene = (parameters) => {
+        engine.gravity.y = parameters.gravity;
+        Body.setMass(lightBall, parameters.mass1);
+        Body.setMass(heavyBall, parameters.mass2 * 3);
+        for (const ball of [lightBall, heavyBall]) {
+          Body.setVelocity(ball, { x: 0, y: 0 });
+          Body.setAngularVelocity(ball, 0);
+        }
+        Body.setPosition(lightBall, { x: width / 2 - 70, y: 65 });
+        Body.setPosition(heavyBall, { x: width / 2 + 70, y: 65 });
+      };
     } else if (experiment === "circular") {
       engine.gravity.y = 0;
       const cx = width / 2;
       const cy = height / 2;
       let angle = 0;
-      const radius = Math.min(isMobile ? 115 : 155, lengthOrRadius * 0.7);
+      let sceneAngularSpeed = angularSpeed;
+      let radius = Math.min(isMobile ? 115 : 155, lengthOrRadius * 0.7);
 
       const centerPin = Bodies.circle(cx, cy, 9, { isStatic: true, render: { fillStyle: "#38BDF8" } });
       const orbiter = Bodies.circle(cx + radius, cy, 18, { isStatic: true, render: { fillStyle: "#F97316" } });
 
       Events.on(engine, "beforeUpdate", () => {
-        angle += angularSpeed;
+        angle += sceneAngularSpeed;
         Body.setPosition(orbiter, {
           x: cx + Math.cos(angle) * radius,
           y: cy + Math.sin(angle) * radius,
@@ -389,6 +496,13 @@ export default function MechanicsLab() {
       });
 
       Composite.add(engine.world, [centerPin, orbiter]);
+      updateScene = (parameters) => {
+        radius = Math.min(isMobile ? 115 : 155, parameters.lengthOrRadius * 0.7);
+        angle = 0;
+        Body.setPosition(orbiter, { x: cx + radius, y: cy });
+        // The existing beforeUpdate handler reads the current mutable values.
+        sceneAngularSpeed = parameters.angularSpeed;
+      };
     } else if (experiment === "friction") {
       const ground = Bodies.rectangle(width / 2, height - 25, width, 50, {
         isStatic: true,
@@ -401,18 +515,32 @@ export default function MechanicsLab() {
         frictionStatic: frictionCoeff * 1.2,
         render: { fillStyle: "#F97316" },
       });
+      let sceneAppliedForce = appliedForce;
 
       Events.on(engine, "beforeUpdate", () => {
         if (block.position.x < width - 60) {
-          Body.applyForce(block, block.position, { x: appliedForce * 0.00015, y: 0 });
+          Body.applyForce(block, block.position, { x: sceneAppliedForce * 0.00015, y: 0 });
         }
       });
 
       Composite.add(engine.world, [ground, block]);
+      updateScene = (parameters) => {
+        sceneAppliedForce = parameters.appliedForce;
+        ground.friction = parameters.frictionCoeff;
+        block.friction = parameters.frictionCoeff;
+        block.frictionStatic = parameters.frictionCoeff * 1.2;
+        Body.setMass(block, parameters.mass1);
+        Body.setPosition(block, { x: 80, y: height - 75 });
+        Body.setVelocity(block, { x: 0, y: 0 });
+        Body.setAngularVelocity(block, 0);
+        engine.gravity.y = parameters.gravity;
+      };
     } else if (experiment === "cradle") {
       const r = isMobile ? 20 : 25;
       const startX = width / 2 - r * 4;
       const startY = 65;
+      const cradleBodies: Matter.Body[] = [];
+      const cradleOrigins: { x: number; y: number }[] = [];
       for (let i = 0; i < 5; i++) {
         const x = startX + i * (r * 2 + 2);
         const circle = Bodies.circle(x, startY + (isMobile ? 160 : 195), r, {
@@ -428,8 +556,27 @@ export default function MechanicsLab() {
           render: { strokeStyle: "#475569", lineWidth: 2 },
         });
         Composite.add(engine.world, [circle, constraint]);
+        cradleBodies.push(circle);
+        cradleOrigins.push({ x, y: startY + (isMobile ? 160 : 195) });
         if (i === 0) Body.translate(circle, { x: isMobile ? -90 : -140, y: -60 });
       }
+      updateScene = (parameters) => {
+        cradleBodies.forEach((circle, i) => {
+          circle.restitution = parameters.restitution;
+          Body.setVelocity(circle, { x: 0, y: 0 });
+          Body.setAngularVelocity(circle, 0);
+          const origin = cradleOrigins[i];
+          if (i === 0) {
+            Body.setPosition(circle, {
+              x: origin.x + (isMobile ? -90 : -140),
+              y: origin.y - 60,
+            });
+          } else {
+            Body.setPosition(circle, origin);
+          }
+        });
+        engine.gravity.y = parameters.gravity;
+      };
     } else if (experiment === "spring") {
       const anchor = { x: width / 2, y: 50 };
       const bob = Bodies.rectangle(width / 2, isMobile ? 210 : 260, 65, 65, {
@@ -445,6 +592,14 @@ export default function MechanicsLab() {
         render: { strokeStyle: "#F97316", lineWidth: 4 },
       });
       Composite.add(engine.world, [bob, spring]);
+      updateScene = (parameters) => {
+        engine.gravity.y = parameters.gravity;
+        spring.stiffness = 0.03;
+        spring.damping = 0.01;
+        Body.setPosition(bob, { x: width / 2, y: isMobile ? 210 : 260 });
+        Body.setVelocity(bob, { x: 0, y: 0 });
+        Body.setAngularVelocity(bob, 0);
+      };
     }
 
     const mouse = Mouse.create(render.canvas);
@@ -454,18 +609,41 @@ export default function MechanicsLab() {
     });
     Composite.add(engine.world, mouseConstraint);
 
+    if (updateScene) {
+      sceneRuntimeRef.current = { update: updateScene };
+    }
+
     Render.run(render);
     const runner = Runner.create();
     Runner.run(runner, engine);
 
     return () => {
+      sceneRuntimeRef.current = null;
       Render.stop(render);
       Runner.stop(runner);
       Composite.clear(engine.world, false);
       Engine.clear(engine);
       render.canvas.remove();
     };
-  }, [gravity, restitution, experiment, launchAngle, launchPower, targetDistance, mass1, mass2, frictionCoeff, appliedForce, lengthOrRadius, angularSpeed, resetKey]);
+  }, [experiment]);
+  /* eslint-enable react-hooks/exhaustive-deps */
+
+  useEffect(() => {
+    sceneRuntimeRef.current?.update({
+      gravity,
+      restitution,
+      resetKey,
+      launchAngle,
+      launchPower,
+      targetDistance,
+      mass1,
+      mass2,
+      frictionCoeff,
+      appliedForce,
+      lengthOrRadius,
+      angularSpeed,
+    });
+  }, [gravity, restitution, resetKey, launchAngle, launchPower, targetDistance, mass1, mass2, frictionCoeff, appliedForce, lengthOrRadius, angularSpeed]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
