@@ -1,78 +1,40 @@
 "use client";
+
 import React, { useState } from "react";
-import { Cpu, Zap, Waves } from "lucide-react";
 import MechanicsLab from "./MechanicsLab";
 import WavesLab from "./WavesLab";
 import CircuitLab from "../components/circuits/CircuitLab";
+import WelcomeScreen from "../components/welcome/WelcomeScreen";
+import type { LabId } from "../components/welcome/LabPreviewCards";
+import WorkspaceHeader from "../components/workspace/WorkspaceHeader";
+
+type AppView = "welcome" | "workspace";
 
 export default function PhysicsNexus() {
-  const [activeTab, setActiveTab] = useState("mechanics");
+  const [view, setView] = useState<AppView>("welcome");
+  const [activeTab, setActiveTab] = useState<LabId>("mechanics");
+
+  const handleLaunchLab = (lab: LabId) => {
+    setActiveTab(lab);
+    setView("workspace");
+  };
+
+  if (view === "welcome") {
+    return (
+      <WelcomeScreen
+        onLaunchDefault={() => handleLaunchLab("mechanics")}
+        onSelectLab={handleLaunchLab}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans">
-      <header className="border-b border-slate-800 bg-[#0F1626] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden border-2 border-cyan-500/40 shadow-[0_0_15px_rgba(34,211,238,0.2)] flex-shrink-0 bg-[#0B0F19]">
-            <img
-              src="/hue-logo.png"
-              alt="HUE PhysicsNexus Logo"
-              className="w-full h-full object-cover scale-110 transition-transform hover:scale-115"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-bold tracking-wide text-white">
-                Physics<span className="text-cyan-400">Nexus</span>
-              </h1>
-              <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                HUE Edition
-              </span>
-            </div>
-            <p className="text-[11px] sm:text-xs text-slate-400">
-              Faculty of Artificial Intelligence — Horus University in Egypt
-            </p>
-          </div>
-        </div>
-
-        <nav className="w-full lg:w-auto grid grid-cols-3 sm:flex gap-2 bg-[#0B0F19] p-1.5 rounded-xl border border-slate-800">
-          <button
-            onClick={() => setActiveTab("mechanics")}
-            className={`flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition ${
-              activeTab === "mechanics"
-                ? "bg-orange-500 text-slate-950 font-bold"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <Cpu className="w-4 h-4 shrink-0" />
-            <span>Mechanics Lab</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("waves")}
-            className={`flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition ${
-              activeTab === "waves"
-                ? "bg-purple-500 text-slate-950 font-bold"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <Waves className="w-4 h-4 shrink-0" />
-            <span>Wave Mechanics</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("circuits")}
-            className={`flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition ${
-              activeTab === "circuits"
-                ? "bg-emerald-500 text-slate-950 font-bold"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <Zap className="w-4 h-4 shrink-0" />
-            <span>Circuits Simulator</span>
-          </button>
-        </nav>
-      </header>
+      <WorkspaceHeader
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onGoHome={() => setView("welcome")}
+      />
 
       <main className="flex-1 p-3 sm:p-6">
         {activeTab === "mechanics" && <MechanicsLab />}
@@ -82,7 +44,7 @@ export default function PhysicsNexus() {
 
       <footer className="border-t border-slate-800/80 bg-[#0F1626] px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
         <span>Horus University in Egypt (HUE) — Department of Intelligent Systems</span>
-        <span>Advanced Physics & Wave Mechanics Simulation Platform</span>
+        <span>Advanced Physics &amp; Wave Mechanics Simulation Platform</span>
       </footer>
     </div>
   );
