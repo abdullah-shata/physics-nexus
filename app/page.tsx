@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Cpu, Zap, Waves } from "lucide-react";
 import MechanicsLab from "./MechanicsLab";
 import WavesLab from "./WavesLab";
+import CircuitLab from "../components/circuits/CircuitLab";
 
 export default function PhysicsNexus() {
   const [activeTab, setActiveTab] = useState("mechanics");
@@ -76,61 +77,7 @@ export default function PhysicsNexus() {
       <main className="flex-1 p-3 sm:p-6">
         {activeTab === "mechanics" && <MechanicsLab />}
         {activeTab === "waves" && <WavesLab />}
-        {activeTab === "circuits" && (
-          <div className="flex flex-col gap-3 h-[80vh]">
-            <div className="bg-[#0F1626] border border-slate-800 px-3 sm:px-4 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-emerald-400">
-                Curriculum Circuit Presets:
-              </span>
-              <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                {[
-                  {
-                    name: "Ohm's Law & Resistors",
-                    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=ohms.txt",
-                  },
-                  {
-                    name: "Series & Parallel",
-                    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=voltdivide.txt",
-                  },
-                  {
-                    name: "Capacitor (RC Circuit)",
-                    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=cap.txt",
-                  },
-                  {
-                    name: "Wheatstone Bridge",
-                    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=wheatstone.txt",
-                  },
-                  {
-                    name: "AC RLC Resonance",
-                    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=lrc.txt",
-                  },
-                ].map((preset) => (
-                  <button
-                    key={preset.name}
-                    onClick={() => {
-                      const iframe = document.getElementById(
-                        "circuit-frame"
-                      ) as HTMLIFrameElement;
-                      if (iframe) iframe.src = preset.url;
-                    }}
-                    className="text-[11px] sm:text-xs bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 border border-slate-700 px-2.5 sm:px-3 py-1 rounded-lg transition"
-                  >
-                    {preset.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex-1 border border-slate-800 rounded-2xl overflow-hidden bg-white">
-              <iframe
-                id="circuit-frame"
-                src="https://www.falstad.com/circuit/circuitjs.html?startCircuit=ohms.txt"
-                className="w-full h-full border-0"
-                title="Circuit Simulator"
-              />
-            </div>
-          </div>
-        )}
+        {activeTab === "circuits" && <CircuitLab />}
       </main>
 
       <footer className="border-t border-slate-800/80 bg-[#0F1626] px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
