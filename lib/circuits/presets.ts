@@ -5,6 +5,8 @@ export type CircuitGuideStep = {
 
 export type CircuitTheory = {
   formula: string;
+  secondaryFormula?: string;
+  symbols: { symbol: string; meaning: string }[];
   referenceConditions: string;
   expectation: string;
 };
@@ -26,6 +28,11 @@ export const circuitPresets: CircuitPreset[] = [
     description: "Explore the relationship between voltage, current, and resistance.",
     theory: {
       formula: "I = V / R",
+      symbols: [
+        { symbol: "I", meaning: "Current (A)" },
+        { symbol: "V", meaning: "Voltage (V)" },
+        { symbol: "R", meaning: "Resistance (Ω)" },
+      ],
       referenceConditions:
         "Falstad defaults: a 5 V DC source with 100 Ω and 1 kΩ resistor branches.",
       expectation:
@@ -61,6 +68,11 @@ export const circuitPresets: CircuitPreset[] = [
     description: "Use two series resistors to distribute a source voltage.",
     theory: {
       formula: "Vout = Vin × R2 / (R1 + R2)",
+      symbols: [
+        { symbol: "Vout", meaning: "Output voltage (V)" },
+        { symbol: "Vin", meaning: "Source voltage (V)" },
+        { symbol: "R1, R2", meaning: "Series resistors (Ω)" },
+      ],
       referenceConditions:
         "Falstad defaults include a 10 V source and equal 10 kΩ divider resistors.",
       expectation:
@@ -100,7 +112,14 @@ export const circuitPresets: CircuitPreset[] = [
     url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=cap.txt",
     description: "Observe capacitor charging and the RC time response.",
     theory: {
-      formula: "τ = RC;  V_C(t) = Vs × (1 - e^(-t/τ))",
+      formula: "τ = R · C",
+      secondaryFormula: "V_C(t) = Vs × (1 - e^(-t/τ))",
+      symbols: [
+        { symbol: "τ", meaning: "Time constant (s)" },
+        { symbol: "R", meaning: "Resistance (Ω)" },
+        { symbol: "C", meaning: "Capacitance (F)" },
+        { symbol: "Vs", meaning: "Source voltage (V)" },
+      ],
       referenceConditions:
         "Falstad defaults: R = 100 Ω and C = 200 µF, giving τ = RC = 20 ms.",
       expectation:
@@ -135,7 +154,11 @@ export const circuitPresets: CircuitPreset[] = [
     url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=wheatstone.txt",
     description: "Compare two voltage-divider branches and find bridge balance.",
     theory: {
-      formula: "Balance: R1 / R2 = R3 / R4",
+      formula: "R1 / R2 = R3 / R4",
+      symbols: [
+        { symbol: "R1, R2", meaning: "Left arm ratio (Ω)" },
+        { symbol: "R3, R4", meaning: "Right arm ratio (Ω)" },
+      ],
       referenceConditions:
         "Falstad defaults: 200 Ω / 100 Ω = 400 Ω / 200 Ω = 2.",
       expectation:
@@ -176,6 +199,11 @@ export const circuitPresets: CircuitPreset[] = [
     description: "Investigate AC response and resonance in a series RLC circuit.",
     theory: {
       formula: "f₀ = 1 / (2π√(LC))",
+      symbols: [
+        { symbol: "f₀", meaning: "Resonance freq (Hz)" },
+        { symbol: "L", meaning: "Inductance (H)" },
+        { symbol: "C", meaning: "Capacitance (F)" },
+      ],
       referenceConditions:
         "Falstad defaults: L = 1 H and C = 15 µF, predicting f₀ ≈ 41.1 Hz.",
       expectation:

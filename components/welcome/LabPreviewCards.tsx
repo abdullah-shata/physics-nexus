@@ -253,19 +253,17 @@ const LAB_CARDS: LabCardConfig[] = [
 
 export default function LabPreviewCards({ onSelectLab }: LabPreviewCardsProps) {
   return (
-    <section aria-label="Virtual Laboratories" className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-            Select a Virtual Laboratory
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-400">
-            Jump directly into any simulation environment with one click.
-          </p>
-        </div>
+    <section aria-label="Virtual Laboratories" className="space-y-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
+          Select a Virtual Laboratory
+        </h2>
+        <p className="text-xs text-slate-400">
+          Jump directly into any simulation environment with one click.
+        </p>
       </div>
 
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-3">
         {LAB_CARDS.map((card) => {
           const Icon = card.icon;
           return (
@@ -273,32 +271,32 @@ export default function LabPreviewCards({ onSelectLab }: LabPreviewCardsProps) {
               key={card.id}
               type="button"
               onClick={() => onSelectLab(card.id)}
-              className={`group text-left rounded-2xl border border-slate-800 bg-[#0F1626]/95 p-5 transition hover:-translate-y-0.5 hover:bg-[#131C30] focus:outline-none focus-visible:ring-2 cursor-pointer motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${card.accentBorder}`}
+              className={`group text-left rounded-2xl border border-slate-800 bg-[#0F1626]/95 p-3.5 lg:p-4 transition hover:-translate-y-0.5 hover:bg-[#131C30] focus:outline-none focus-visible:ring-2 cursor-pointer motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${card.accentBorder}`}
             >
               {/* Card Header */}
-              <div className="flex items-center justify-between gap-3 mb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700/80 bg-[#0B0F19]">
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-700/80 bg-[#0B0F19]">
                     <Icon className="h-4 w-4 text-slate-200" />
                   </div>
-                  <h3 className="text-base font-bold text-white">
+                  <h3 className="text-sm sm:text-base font-bold text-white">
                     {card.title}
                   </h3>
                 </div>
                 <span
-                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${card.accentBadge}`}
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${card.accentBadge}`}
                 >
                   {card.tag}
                 </span>
               </div>
 
               {/* Custom SVG Diagram */}
-              <div className="mb-4 h-32 w-full overflow-hidden rounded-xl border border-slate-800/90 bg-[#0B0F19] p-2">
+              <div className="mb-2.5 h-24 w-full overflow-hidden rounded-xl border border-slate-800/90 bg-[#0B0F19] p-1.5">
                 {card.renderDiagram()}
               </div>
 
               {/* Description & Action */}
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed mb-4">
+              <p className="text-xs text-slate-400 leading-snug mb-2.5 line-clamp-2">
                 {card.description}
               </p>
 

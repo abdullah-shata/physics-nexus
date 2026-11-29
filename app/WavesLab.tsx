@@ -1,12 +1,14 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import { LineChart, Line, YAxis, CartesianGrid, ResponsiveContainer, ReferenceLine } from "recharts";
-import { Waves, Radio, BookOpen, Gauge, Lightbulb, Atom } from "lucide-react";
+import { Waves, Radio, Gauge, Lightbulb, Atom } from "lucide-react";
 import {
   deriveWaveValues,
   generateWaveChartData,
   type WaveMode,
 } from "../lib/physics/waves";
+import FormulaCard from "../components/shared/FormulaCard";
+import LabSlider from "../components/shared/LabSlider";
 
 export default function WavesLab() {
   const [mode, setMode] = useState<WaveMode>("superposition");
@@ -48,8 +50,15 @@ export default function WavesLab() {
   const getDeckInfo = () => {
     if (mode === "superposition") {
       return {
-        title: "Spatio-Temporal Wave Equation & Phase Shift",
-        formula: "∂²y/∂t² = v²(∂²y/∂x²)   ⇒   y(x,t) = A sin(kx - ωt + φ)",
+        title: "Wave Equation & Phase Shift",
+        formula: "y(x,t) = A sin(kx - ωt + φ)",
+        secondaryFormula: "∂²y/∂t² = v²(∂²y/∂x²)",
+        symbols: [
+          { symbol: "A", meaning: "Amplitude (cm)" },
+          { symbol: "k", meaning: "Wave number (2π/λ)" },
+          { symbol: "ω", meaning: "Angular freq (2πf)" },
+          { symbol: "φ", meaning: "Phase shift (rad)" },
+        ],
         desc: "Controls spatial wave number (k = 2π/λ), medium propagation speed (v), and phase difference (Δφ) between sources.",
         m1Label: "Wave Number (k) / λ₁",
         m1Val: `${waveNumberK.toFixed(2)} rad/m (${wavelength1.toFixed(2)} m)`,
@@ -64,10 +73,23 @@ export default function WavesLab() {
       const lambdaN = (2 * L) / harmonic;
       const freqN = (harmonic * mediumSpeed) / (2 * L);
       return {
-        title: quantumView ? "Schrödinger Potential Well & |ψ|²" : "Quantized String Harmonics (λₙ = 2L/n)",
-        formula: quantumView
-          ? "[-ħ²/2m · ∂²/∂x² + V(x)]ψ = Eₙψ   |   P(x) = |ψₙ(x)|²"
-          : "L = n · (λₙ / 2)   |   fₙ = n · (v / 2L)",
+        title: quantumView ? "Schrödinger Potential Well & |ψ|²" : "Quantized String Harmonics",
+        formula: quantumView ? "P(x) = |ψₙ(x)|²" : "fₙ = n · (v / 2L)",
+        secondaryFormula: quantumView
+          ? "[-ħ²/2m · ∂²/∂x² + V(x)]ψ = Eₙψ"
+          : "L = n · (λₙ / 2)",
+        symbols: quantumView
+          ? [
+              { symbol: "ψₙ", meaning: "Eigenstate n" },
+              { symbol: "P(x)", meaning: "Probability density" },
+              { symbol: "Eₙ", meaning: "Quantized energy" },
+            ]
+          : [
+              { symbol: "n", meaning: "Harmonic mode" },
+              { symbol: "v", meaning: "Wave speed (m/s)" },
+              { symbol: "L", meaning: "String length (0.85 m)" },
+              { symbol: "λₙ", meaning: "Mode wavelength (m)" },
+            ],
         desc: quantumView
           ? "Maps classical standing wave modes to quantized quantum eigenstates inside a 1D infinite potential well (L = 0.85 m)."
           : "Resonance modes on a fixed-end boundary of length L = 0.85 m demonstrating quantized wavelengths and node spacing.",
@@ -80,8 +102,15 @@ export default function WavesLab() {
       };
     }
     return {
-      title: "Wave Packets & Dispersive Media",
-      formula: "v_p = ω / k   |   v_g = dω / dk",
+      title: "Wave Packets & Dispersion",
+      formula: "v_p = ω / k",
+      secondaryFormula: "v_g = dω / dk",
+      symbols: [
+        { symbol: "v_p", meaning: "Phase velocity (m/s)" },
+        { symbol: "v_g", meaning: "Group velocity (m/s)" },
+        { symbol: "ω", meaning: "Angular freq (rad/s)" },
+        { symbol: "k", meaning: "Wave number (rad/m)" },
+      ],
       desc: "Superposition of closely spaced frequencies forms a localized wave packet traveling at group velocity (v_g).",
       m1Label: "Phase Velocity (v_p)",
       m1Val: `${phaseVelocity.toFixed(0)} m/s`,
@@ -97,9 +126,14 @@ export default function WavesLab() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
       <div className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
-        <div className="flex items-center gap-2 text-purple-400 font-bold border-b border-slate-800 pb-3">
-          <Waves className="w-5 h-5" />
-          <span>Wave Mechanics Controls</span>
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="flex items-center gap-2 text-cyan-400 font-bold text-sm">
+            <Waves className="w-4 h-4" />
+            <span>Wave Mechanics Controls</span>
+          </div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            3 Modes
+          </span>
         </div>
 
         <div className="grid grid-cols-3 gap-1.5">
@@ -110,11 +144,12 @@ export default function WavesLab() {
           ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setMode(tab.id as WaveMode)}
-              className={`py-2 px-1.5 rounded-lg text-[11px] font-bold border transition ${
+              className={`py-2 px-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
                 mode === tab.id
-                  ? "bg-purple-500/20 border-purple-500 text-purple-300"
-                  : "border-slate-700 text-slate-400 hover:text-white"
+                  ? "bg-cyan-500/15 border-cyan-500/70 text-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.15)]"
+                  : "border-slate-800 bg-[#0B0F19]/60 text-slate-400 hover:border-slate-700 hover:text-white"
               }`}
             >
               {tab.label}
@@ -150,89 +185,115 @@ export default function WavesLab() {
 
         {mode === "superposition" && (
           <>
-            <div className="space-y-2.5 border-t border-slate-800 pt-2.5">
-              <span className="text-xs font-bold text-cyan-400 block">Source A (Primary)</span>
-              <div>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-slate-400">Frequency (f₁)</span>
-                  <span className="text-cyan-400 font-mono">{f1Hz} Hz</span>
-                </div>
-                <input type="range" min="1" max="8" step="0.5" value={freq1} onChange={(e) => setFreq1(parseFloat(e.target.value))} className="w-full accent-cyan-500" />
-              </div>
-              <div>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-slate-400">Amplitude (A₁)</span>
-                  <span className="text-cyan-400 font-mono">{amp1} cm</span>
-                </div>
-                <input type="range" min="1" max="8" step="0.5" value={amp1} onChange={(e) => setAmp1(parseFloat(e.target.value))} className="w-full accent-cyan-500" />
-              </div>
+            <div className="space-y-3 border-t border-slate-800 pt-3">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 block">
+                Source A (Primary)
+              </span>
+              <LabSlider
+                label="Frequency (f₁)"
+                valueDisplay={`${f1Hz} Hz`}
+                min={1}
+                max={8}
+                step={0.5}
+                value={freq1}
+                onChange={setFreq1}
+                accent="cyan"
+              />
+              <LabSlider
+                label="Amplitude (A₁)"
+                valueDisplay={`${amp1} cm`}
+                min={1}
+                max={8}
+                step={0.5}
+                value={amp1}
+                onChange={setAmp1}
+                accent="cyan"
+              />
             </div>
 
-            <div className="space-y-2.5 border-t border-slate-800 pt-2.5">
-              <span className="text-xs font-bold text-orange-400 block">Source B (Secondary)</span>
-              <div>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-slate-400">Frequency (f₂)</span>
-                  <span className="text-orange-400 font-mono">{f2Hz} Hz</span>
-                </div>
-                <input type="range" min="1" max="8" step="0.5" value={freq2} onChange={(e) => setFreq2(parseFloat(e.target.value))} className="w-full accent-orange-500" />
-              </div>
-              <div>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-slate-400">Amplitude (A₂)</span>
-                  <span className="text-orange-400 font-mono">{amp2} cm</span>
-                </div>
-                <input type="range" min="1" max="8" step="0.5" value={amp2} onChange={(e) => setAmp2(parseFloat(e.target.value))} className="w-full accent-orange-500" />
-              </div>
-              <div>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-purple-300 font-semibold">Phase Shift (Δφ)</span>
-                  <span className="text-purple-400 font-mono font-bold">{phaseDeg}° ({(phaseDeg / 180).toFixed(2)}π)</span>
-                </div>
-                <input type="range" min="0" max="360" step="15" value={phaseDeg} onChange={(e) => setPhaseDeg(Number(e.target.value))} className="w-full accent-purple-500" />
-              </div>
+            <div className="space-y-3 border-t border-slate-800 pt-3">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">
+                Source B (Secondary)
+              </span>
+              <LabSlider
+                label="Frequency (f₂)"
+                valueDisplay={`${f2Hz} Hz`}
+                min={1}
+                max={8}
+                step={0.5}
+                value={freq2}
+                onChange={setFreq2}
+                accent="amber"
+              />
+              <LabSlider
+                label="Amplitude (A₂)"
+                valueDisplay={`${amp2} cm`}
+                min={1}
+                max={8}
+                step={0.5}
+                value={amp2}
+                onChange={setAmp2}
+                accent="amber"
+              />
+              <LabSlider
+                label="Phase Shift (Δφ)"
+                valueDisplay={`${phaseDeg}° (${(phaseDeg / 180).toFixed(2)}π)`}
+                min={0}
+                max={360}
+                step={15}
+                value={phaseDeg}
+                onChange={setPhaseDeg}
+                accent="emerald"
+              />
             </div>
           </>
         )}
 
         {mode === "standing" && (
           <div className="space-y-3 border-t border-slate-800 pt-3">
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-400">Quantum / Harmonic Mode (n)</span>
-                <span className="text-purple-400 font-mono font-bold">n = {harmonic}</span>
-              </div>
-              <input type="range" min="1" max="6" step="1" value={harmonic} onChange={(e) => setHarmonic(Number(e.target.value))} className="w-full accent-purple-500" />
-            </div>
+            <LabSlider
+              label="Harmonic Mode (n)"
+              valueDisplay={`n = ${harmonic}`}
+              min={1}
+              max={6}
+              step={1}
+              value={harmonic}
+              onChange={setHarmonic}
+              accent="cyan"
+            />
 
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-400">Wave Amplitude (A)</span>
-                <span className="text-cyan-400 font-mono">{amp1} cm</span>
-              </div>
-              <input type="range" min="2" max="8" step="1" value={amp1} onChange={(e) => setAmp1(Number(e.target.value))} className="w-full accent-cyan-500" />
-            </div>
+            <LabSlider
+              label="Wave Amplitude (A)"
+              valueDisplay={`${amp1} cm`}
+              min={2}
+              max={8}
+              step={1}
+              value={amp1}
+              onChange={setAmp1}
+              accent="emerald"
+            />
 
             <button
+              type="button"
               onClick={() => setQuantumView(!quantumView)}
-              className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
+              className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
                 quantumView
                   ? "bg-cyan-500/20 border-cyan-500 text-cyan-300"
-                  : "border-slate-700 text-slate-300 hover:border-purple-500"
+                  : "border-slate-800 bg-[#0B0F19] text-slate-300 hover:border-cyan-500/50"
               }`}
             >
               <Atom className="w-4 h-4" />
               {quantumView ? "Viewing Quantum |ψₙ(x)|²" : "Switch to Quantum Well |ψ|²"}
             </button>
 
-            <div className="bg-slate-900 border border-slate-800 p-3 rounded-xl text-xs space-y-1">
+            <div className="bg-[#0B0F19] border border-slate-800 p-3 rounded-xl text-xs space-y-1">
               <div className="flex justify-between">
                 <span className="text-slate-400">Boundary Nodes:</span>
                 <span className="text-white font-mono font-bold">{harmonic + 1}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Probability Peaks:</span>
-                <span className="text-purple-400 font-mono font-bold">{harmonic}</span>
+                <span className="text-cyan-400 font-mono font-bold">{harmonic}</span>
               </div>
             </div>
           </div>
@@ -240,21 +301,27 @@ export default function WavesLab() {
 
         {mode === "packet" && (
           <div className="space-y-3.5 border-t border-slate-800 pt-3">
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-400">Carrier Frequency (f₀)</span>
-                <span className="text-cyan-400 font-mono">{f1Hz} Hz</span>
-              </div>
-              <input type="range" min="2" max="8" step="0.5" value={freq1} onChange={(e) => setFreq1(parseFloat(e.target.value))} className="w-full accent-cyan-500" />
-            </div>
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-400">Dispersion Ratio (v_g / v_p)</span>
-                <span className="text-orange-400 font-mono">{dispersionFactor.toFixed(2)}</span>
-              </div>
-              <input type="range" min="0.3" max="1.2" step="0.05" value={dispersionFactor} onChange={(e) => setDispersionFactor(parseFloat(e.target.value))} className="w-full accent-orange-500" />
-            </div>
-            <div className="bg-slate-900 border border-slate-800 p-3 rounded-xl text-[11px] text-slate-400 leading-relaxed">
+            <LabSlider
+              label="Carrier Frequency (f₀)"
+              valueDisplay={`${f1Hz} Hz`}
+              min={2}
+              max={8}
+              step={0.5}
+              value={freq1}
+              onChange={setFreq1}
+              accent="cyan"
+            />
+            <LabSlider
+              label="Dispersion Ratio (v_g / v_p)"
+              valueDisplay={dispersionFactor.toFixed(2)}
+              min={0.3}
+              max={1.2}
+              step={0.05}
+              value={dispersionFactor}
+              onChange={setDispersionFactor}
+              accent="amber"
+            />
+            <div className="bg-[#0B0F19] border border-slate-800 p-3 rounded-xl text-[11px] text-slate-400 leading-relaxed">
               {dispersionFactor < 1
                 ? "Normal Dispersion: Group envelope travels slower than individual phase crests."
                 : dispersionFactor === 1
@@ -319,41 +386,39 @@ export default function WavesLab() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-            <div className="flex items-center gap-2 text-purple-400 text-xs font-bold mb-1.5">
-              <BookOpen className="w-4 h-4" />
-              <span>{deck.title}</span>
-            </div>
-            <div className="bg-[#0B0F19] border border-slate-800/80 rounded-lg px-3 py-2 font-mono text-xs text-amber-300 my-1">
-              {deck.formula}
-            </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">{deck.desc}</p>
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          <FormulaCard
+            title={deck.title}
+            primaryFormula={deck.formula}
+            secondaryFormula={deck.secondaryFormula}
+            symbols={deck.symbols}
+            description={deck.desc}
+            accent="cyan"
+          />
 
-          <div className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-            <div className="flex items-center gap-2 text-cyan-400 text-xs font-bold mb-2">
+          <div className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+            <div className="flex items-center gap-2 text-cyan-400 text-xs font-bold">
               <Gauge className="w-4 h-4" />
-              <span>Wave Mechanics Telemetry</span>
+              <span className="text-white">Wave Mechanics Telemetry</span>
             </div>
-            <div className="grid grid-cols-2 gap-2.5 my-auto">
+            <div className="grid grid-cols-2 gap-2.5">
               <div className="bg-[#0B0F19] border border-slate-800/80 rounded-xl p-3">
                 <span className="text-[10px] text-slate-400 block mb-1">{deck.m1Label}</span>
                 <span className="text-sm sm:text-base font-mono font-bold text-cyan-400">{deck.m1Val}</span>
               </div>
               <div className="bg-[#0B0F19] border border-slate-800/80 rounded-xl p-3">
                 <span className="text-[10px] text-slate-400 block mb-1">{deck.m2Label}</span>
-                <span className="text-sm sm:text-base font-mono font-bold text-orange-400">{deck.m2Val}</span>
+                <span className="text-sm sm:text-base font-mono font-bold text-amber-400">{deck.m2Val}</span>
               </div>
             </div>
           </div>
 
-          <div className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-            <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold mb-1.5">
+          <div className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5">
+            <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold">
               <Lightbulb className="w-4 h-4" />
-              <span>Lab Verification Task</span>
+              <span className="text-white">Lab Verification Task</span>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed my-auto">{deck.challenge}</p>
+            <p className="text-xs text-slate-300 leading-relaxed">{deck.challenge}</p>
           </div>
         </div>
       </div>

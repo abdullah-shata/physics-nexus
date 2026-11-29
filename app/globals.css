@@ -81,3 +81,14 @@ body {
     transform: none !important;
   }
 }
+
+.nexus-slider {
+  height: 6px;
+  border-radius: 9999px;
+  background: #1e293b;
+  outline: none;
+}
+
+.nexus-slider:focus-visible {
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.45);
+}

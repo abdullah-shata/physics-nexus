@@ -1,7 +1,9 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import Matter from "matter-js";
-import { Sliders, Play, Target, Calculator, BookOpen, Gauge, Lightbulb } from "lucide-react";
+import { Sliders, Play, Target, Calculator, Gauge, Lightbulb } from "lucide-react";
+import FormulaCard from "../components/shared/FormulaCard";
+import LabSlider from "../components/shared/LabSlider";
 import {
   atwoodTelemetry,
   circularTelemetry,
@@ -11,6 +13,16 @@ import {
   projectileTelemetry,
   realGravity,
 } from "../lib/physics/mechanics";
+import {
+  drawHelicalSpring,
+  drawPivotJoint,
+  drawScientificGridBehind,
+  drawStyledBox,
+  drawStyledCircle,
+  drawStyledGround,
+  drawTrajectoryTrail,
+  drawVectorArrow,
+} from "../lib/physics/mechanicsCanvas";
 
 type ExperimentType =
   | "atwood"
@@ -76,10 +88,17 @@ export default function MechanicsLab() {
         const tension = atwood.tension.toFixed(2);
         return {
           title: "Atwood's Machine (Newton's 2nd Law)",
-          formula: "a = [(m₂ - m₁) / (m₁ + m₂)] · g   |   T = [2m₁m₂ / (m₁ + m₂)] · g",
+          formula: "a = [(m₂ - m₁) / (m₁ + m₂)] · g",
+          secondaryFormula: "T = [2m₁m₂ / (m₁ + m₂)] · g",
+          symbols: [
+            { symbol: "a", meaning: "Acceleration (m/s²)" },
+            { symbol: "m₁, m₂", meaning: "Hanging masses (kg)" },
+            { symbol: "g", meaning: "Gravity (m/s²)" },
+            { symbol: "T", meaning: "String tension (N)" },
+          ],
           desc: "Coupled masses suspended over a frictionless pulley demonstrate net gravitational force and uniform linear acceleration.",
           metrics: [
-            { label: "System Acceleration (a)", value: `${accel} m/s²`, color: "text-orange-400" },
+            { label: "System Acceleration (a)", value: `${accel} m/s²`, color: "text-amber-400" },
             { label: "String Tension (T)", value: `${tension} N`, color: "text-cyan-400" },
           ],
           challenge: "Set m₁ = m₂ to observe static equilibrium (a = 0 m/s²), or maximize mass difference to observe peak acceleration.",
@@ -88,7 +107,14 @@ export default function MechanicsLab() {
       case "projectile":
         return {
           title: "2D Kinematics & Projectile Trajectory",
-          formula: "R = (v₀² · sin 2θ) / g   |   H_max = (v₀ · sin θ)² / 2g",
+          formula: "R = (v₀² · sin 2θ) / g",
+          secondaryFormula: "H_max = (v₀ · sin θ)² / 2g",
+          symbols: [
+            { symbol: "R", meaning: "Horizontal range (m)" },
+            { symbol: "v₀", meaning: "Launch speed (m/s)" },
+            { symbol: "θ", meaning: "Launch angle (°)" },
+            { symbol: "g", meaning: "Gravity (m/s²)" },
+          ],
           desc: "Decomposes motion into constant horizontal velocity (vₓ) and constant vertical gravitational acceleration (-g).",
           metrics: [
             { label: "Theoretical Range (R)", value: `${theoreticalRange} m`, color: "text-cyan-400" },
@@ -102,11 +128,18 @@ export default function MechanicsLab() {
         const freq = pendulum.frequency.toFixed(2);
         return {
           title: "Simple Harmonic Motion (Pendulum)",
-          formula: "T = 2π · √(L / g)   |   f = 1 / T",
+          formula: "T = 2π · √(L / g)",
+          secondaryFormula: "f = 1 / T",
+          symbols: [
+            { symbol: "T", meaning: "Period (s)" },
+            { symbol: "L", meaning: "String length (m)" },
+            { symbol: "g", meaning: "Gravity (m/s²)" },
+            { symbol: "f", meaning: "Frequency (Hz)" },
+          ],
           desc: "For small angles, oscillation period depends solely on string length (L) and gravity (g), independent of bob mass.",
           metrics: [
             { label: "Periodic Time (T)", value: `${period} s`, color: "text-cyan-400" },
-            { label: "Oscillation Freq (f)", value: `${freq} Hz`, color: "text-orange-400" },
+            { label: "Oscillation Freq (f)", value: `${freq} Hz`, color: "text-amber-400" },
           ],
           challenge: "Quadruple the string length (L) and observe how the periodic time (T) doubles.",
         };
@@ -114,11 +147,18 @@ export default function MechanicsLab() {
       case "freefall": {
         const impactVel = freeFallTelemetry(gravity).impactVelocity.toFixed(2);
         return {
-          title: "Galileo's Equivalence Principle (Vacuum Fall)",
-          formula: "y = ½ g t²   |   v_f = √(2 · g · h)",
+          title: "Galileo's Equivalence Principle",
+          formula: "y = ½ g t²",
+          secondaryFormula: "v_f = √(2 · g · h)",
+          symbols: [
+            { symbol: "y", meaning: "Vertical drop (m)" },
+            { symbol: "g", meaning: "Gravity (m/s²)" },
+            { symbol: "t", meaning: "Fall time (s)" },
+            { symbol: "v_f", meaning: "Impact speed (m/s)" },
+          ],
           desc: "In the absence of air resistance, all objects fall with identical acceleration regardless of their inertial mass.",
           metrics: [
-            { label: "Gravitational Accel (g)", value: `${gReal.toFixed(1)} m/s²`, color: "text-orange-400" },
+            { label: "Gravitational Accel (g)", value: `${gReal.toFixed(1)} m/s²`, color: "text-amber-400" },
             { label: "10m Impact Velocity", value: `${impactVel} m/s`, color: "text-cyan-400" },
           ],
           challenge: "Set m₁ = 1kg and m₂ = 10kg, then click Reset to verify both hit the ground simultaneously.",
@@ -129,12 +169,19 @@ export default function MechanicsLab() {
         const v_tan = circular.tangentialSpeed.toFixed(2);
         const fc = circular.centripetalForce.toFixed(1);
         return {
-          title: "Uniform Circular Motion & Centripetal Force",
-          formula: "F_c = m · ω² · r = (m · v²) / r",
+          title: "Uniform Circular Motion",
+          formula: "F_c = m · ω² · r",
+          secondaryFormula: "F_c = (m · v²) / r",
+          symbols: [
+            { symbol: "F_c", meaning: "Centripetal force (N)" },
+            { symbol: "m", meaning: "Orbiter mass (kg)" },
+            { symbol: "ω", meaning: "Angular speed (rad/s)" },
+            { symbol: "r", meaning: "Orbit radius (m)" },
+          ],
           desc: "An object moving in a circular path experiences constant inward centripetal acceleration perpendicular to tangential velocity.",
           metrics: [
             { label: "Centripetal Force (F_c)", value: `${fc} N`, color: "text-cyan-400" },
-            { label: "Tangential Speed (v)", value: `${v_tan} m/s`, color: "text-orange-400" },
+            { label: "Tangential Speed (v)", value: `${v_tan} m/s`, color: "text-amber-400" },
           ],
           challenge: "Double the angular velocity (ω) and observe how centripetal force increases fourfold (ω²).",
         };
@@ -144,37 +191,57 @@ export default function MechanicsLab() {
         const maxStaticFriction = friction.maxStaticFriction.toFixed(1);
         const kineticFriction = friction.kineticFriction.toFixed(1);
         return {
-          title: "Kinetic & Static Friction (Newton's Laws)",
-          formula: "f_k = μ_k · N   |   F_net = F_applied - f_k = m · a",
+          title: "Kinetic & Static Friction",
+          formula: "f_k = μ_k · N",
+          secondaryFormula: "F_net = F_applied - f_k = m · a",
+          symbols: [
+            { symbol: "f_k", meaning: "Kinetic friction (N)" },
+            { symbol: "μ_k", meaning: "Friction coeff" },
+            { symbol: "N", meaning: "Normal force (N)" },
+            { symbol: "F_net", meaning: "Net force (N)" },
+          ],
           desc: "Motion initiates only when applied horizontal force exceeds maximum static friction (μ_s · m · g).",
           metrics: [
             { label: "Kinetic Friction (f_k)", value: `${kineticFriction} N`, color: "text-cyan-400" },
-            { label: "Static Threshold (f_s)", value: `${maxStaticFriction} N`, color: "text-orange-400" },
+            { label: "Static Threshold (f_s)", value: `${maxStaticFriction} N`, color: "text-amber-400" },
           ],
           challenge: "Increase μ to 0.8 and lower Applied Force to 10N to test static equilibrium against sliding.",
         };
       }
       case "cradle":
         return {
-          title: "Conservation of Linear Momentum & Energy",
-          formula: "m₁v₁ + m₂v₂ = m₁v₁' + m₂v₂'   |   e = v_rel' / v_rel",
+          title: "Conservation of Linear Momentum",
+          formula: "m₁v₁ + m₂v₂ = m₁v₁' + m₂v₂'",
+          secondaryFormula: "e = v_rel' / v_rel",
+          symbols: [
+            { symbol: "m₁, m₂", meaning: "Sphere masses (kg)" },
+            { symbol: "v, v'", meaning: "Pre/post velocity" },
+            { symbol: "e", meaning: "Restitution coeff" },
+          ],
           desc: "Demonstrates elastic collisions where both total momentum and kinetic energy transfer through intermediate spheres.",
           metrics: [
             { label: "Restitution Coeff (e)", value: `${restitution.toFixed(2)}`, color: "text-cyan-400" },
-            { label: "Collision Type", value: restitution > 0.85 ? "Near-Elastic" : "Inelastic", color: "text-orange-400" },
+            { label: "Collision Type", value: restitution > 0.85 ? "Near-Elastic" : "Inelastic", color: "text-amber-400" },
           ],
           challenge: "Lower Elasticity to 30% to observe kinetic energy dissipation into heat and sound.",
         };
       case "spring":
         return {
-          title: "Hooke's Law & Elastic Potential Energy",
-          formula: "F_s = -k · x   |   U_s = ½ k x²",
+          title: "Hooke's Law & Elastic Energy",
+          formula: "F_s = -k · x",
+          secondaryFormula: "U_s = ½ k x²",
+          symbols: [
+            { symbol: "F_s", meaning: "Restoring force (N)" },
+            { symbol: "k", meaning: "Stiffness (N/m)" },
+            { symbol: "x", meaning: "Displacement (m)" },
+            { symbol: "U_s", meaning: "Potential energy (J)" },
+          ],
           desc: "Restoring force exerted by an ideal spring is directly proportional and opposite to its displacement from equilibrium.",
           metrics: [
-            { label: "Gravity Field (g)", value: `${gReal.toFixed(1)} m/s²`, color: "text-orange-400" },
+            { label: "Gravity Field (g)", value: `${gReal.toFixed(1)} m/s²`, color: "text-amber-400" },
             { label: "Spring Stiffness (k)", value: "30.0 N/m", color: "text-cyan-400" },
           ],
-          challenge: "Drag the blue mass downward and release to observe damped harmonic oscillation.",
+          challenge: "Drag the cyan mass downward and release to observe damped harmonic oscillation.",
         };
     }
   };
@@ -199,7 +266,7 @@ export default function MechanicsLab() {
     const render = Render.create({
       element: sceneRef.current,
       engine,
-      options: { width, height, wireframes: false, background: "#0B0F19" },
+      options: { width, height, wireframes: false, background: "transparent" },
     });
 
     if (experiment === "atwood") {
@@ -256,7 +323,7 @@ export default function MechanicsLab() {
         ctx.lineTo(pulleyX, pulleyY);
         ctx.stroke();
 
-        ctx.strokeStyle = "#E2E8F0";
+        ctx.strokeStyle = "#CBD5E1";
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(pulleyX - pulleyRadius, pulleyY);
@@ -265,10 +332,19 @@ export default function MechanicsLab() {
         ctx.lineTo(box2.position.x, box2.position.y - currentSize2 / 2);
         ctx.stroke();
 
-        ctx.fillStyle = "#0B0F19";
-        ctx.font = "bold 11px monospace";
-        ctx.fillText(`${currentMass1}kg`, box1.position.x - 14, box1.position.y + 4);
-        ctx.fillText(`${currentMass2}kg`, box2.position.x - 14, box2.position.y + 4);
+        drawStyledCircle(ctx, pulleyX, pulleyY, pulleyRadius, "slate");
+        drawPivotJoint(ctx, pulleyX, pulleyY, 8, "#F59E0B");
+
+        drawStyledBox(ctx, box1.position.x, box1.position.y, currentSize1, currentSize1, 0, "cyan", `${currentMass1}kg`);
+        drawStyledBox(ctx, box2.position.x, box2.position.y, currentSize2, currentSize2, 0, "amber", `${currentMass2}kg`);
+
+        if (Math.abs(vel) > 0.04) {
+          const vArrow = Math.max(-42, Math.min(42, vel * 12));
+          drawVectorArrow(ctx, box1.position.x - currentSize1 / 2 - 12, box1.position.y, 0, -vArrow, "#22D3EE", "v₁");
+          drawVectorArrow(ctx, box2.position.x + currentSize2 / 2 + 12, box2.position.y, 0, vArrow, "#F59E0B", "v₂");
+        }
+
+        drawScientificGridBehind(ctx, width, height);
       });
 
       Composite.add(engine.world, [pulley, axle, box1, box2]);
@@ -332,6 +408,8 @@ export default function MechanicsLab() {
 
       Events.on(render, "afterRender", () => {
         const ctx = render.context;
+        drawStyledGround(ctx, width, groundY, height);
+
         ctx.font = "10px monospace";
         ctx.fillStyle = "#64748B";
         ctx.strokeStyle = "#334155";
@@ -347,16 +425,8 @@ export default function MechanicsLab() {
           }
         }
 
-        if (trail.length > 1) {
-          ctx.strokeStyle = "rgba(249, 115, 22, 0.65)";
-          ctx.setLineDash([4, 4]);
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(trail[0].x, trail[0].y);
-          for (let i = 1; i < trail.length; i++) ctx.lineTo(trail[i].x, trail[i].y);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
+        drawTrajectoryTrail(ctx, trail, "#F59E0B");
+        drawStyledBox(ctx, target.position.x, target.position.y, 32, 44, target.angle, "emerald");
 
         ctx.save();
         ctx.translate(originX, groundY - 18);
@@ -365,17 +435,26 @@ export default function MechanicsLab() {
         ctx.fillRect(0, -7, 36, 14);
         ctx.restore();
 
-        ctx.fillStyle = "#0F1626";
-        ctx.strokeStyle = "#38BDF8";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(originX, groundY - 14, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        drawPivotJoint(ctx, originX, groundY - 14, 14, "#38BDF8");
+        drawStyledCircle(ctx, projectile.position.x, projectile.position.y, 10, "amber");
 
-        ctx.fillStyle = "#10B981";
-        ctx.font = "bold 11px sans-serif";
+        if (currentResetKey > 0 && projectile.speed > 0.4) {
+          drawVectorArrow(
+            ctx,
+            projectile.position.x,
+            projectile.position.y,
+            projectile.velocity.x * 2.5,
+            projectile.velocity.y * 2.5,
+            "#22D3EE",
+            "v",
+          );
+        }
+
+        ctx.fillStyle = "#34D399";
+        ctx.font = "bold 11px monospace";
         ctx.fillText(`${currentTargetDistance}m`, currentTargetX - 14, groundY - 52);
+
+        drawScientificGridBehind(ctx, width, height);
       });
 
       Composite.add(engine.world, [ground, target, projectile]);
@@ -414,42 +493,103 @@ export default function MechanicsLab() {
         inertia: Infinity,
         friction: 0,
         frictionAir: 0.0005,
-        render: { fillStyle: "#F97316" },
+        render: { fillStyle: "transparent" },
       });
       const rod = Constraint.create({
         pointA: anchor,
         bodyB: bob,
         length: len,
         stiffness: 1,
-        render: { strokeStyle: "#38BDF8", lineWidth: 3 },
+        render: { strokeStyle: "#38BDF8", lineWidth: 2.5 },
       });
+      const trail: { x: number; y: number }[] = [];
+      let currentLen = len;
+
+      Events.on(engine, "afterUpdate", () => {
+        trail.push({ x: bob.position.x, y: bob.position.y });
+        if (trail.length > 40) trail.shift();
+      });
+
+      Events.on(render, "afterRender", () => {
+        const ctx = render.context;
+        ctx.save();
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath();
+        ctx.arc(anchor.x, anchor.y, currentLen, Math.PI * 0.15, Math.PI * 0.85);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        drawTrajectoryTrail(ctx, trail, "#22D3EE");
+        drawPivotJoint(ctx, anchor.x, anchor.y, 7, "#22D3EE");
+        drawStyledCircle(ctx, bob.position.x, bob.position.y, 22, "amber", "m");
+        if (bob.speed > 0.3) {
+          drawVectorArrow(ctx, bob.position.x, bob.position.y, bob.velocity.x * 3, bob.velocity.y * 3, "#22D3EE", "v");
+        }
+        drawScientificGridBehind(ctx, width, height);
+      });
+
       Composite.add(engine.world, [bob, rod]);
       updateScene = (parameters) => {
         const lenNext = isMobile ? Math.min(180, parameters.lengthOrRadius * 0.75) : parameters.lengthOrRadius;
+        currentLen = lenNext;
         rod.length = lenNext;
         rod.stiffness = 1;
         Body.setPosition(bob, { x: width / 2 + lenNext * 0.7, y: 45 + lenNext * 0.7 });
         Body.setVelocity(bob, { x: 0, y: 0 });
         Body.setAngularVelocity(bob, 0);
         engine.gravity.y = parameters.gravity;
+        trail.length = 0;
       };
     } else if (experiment === "freefall") {
-      const ground = Bodies.rectangle(width / 2, height - 18, width, 36, { isStatic: true, render: { fillStyle: "#1E293B" } });
+      const ground = Bodies.rectangle(width / 2, height - 18, width, 36, { isStatic: true, render: { fillStyle: "transparent" } });
       const lightBall = Bodies.circle(width / 2 - 70, 65, 16, {
         mass: mass1,
         restitution: 0.6,
         frictionAir: 0,
-        render: { fillStyle: "#38BDF8" },
+        render: { fillStyle: "transparent" },
       });
       const heavyBall = Bodies.circle(width / 2 + 70, 65, 28, {
         mass: mass2 * 3,
         restitution: 0.6,
         frictionAir: 0,
-        render: { fillStyle: "#F97316" },
+        render: { fillStyle: "transparent" },
       });
+      let currentM1 = mass1;
+      let currentM2 = mass2;
+      const trail1: { x: number; y: number }[] = [];
+      const trail2: { x: number; y: number }[] = [];
+
+      Events.on(engine, "afterUpdate", () => {
+        trail1.push({ x: lightBall.position.x, y: lightBall.position.y });
+        trail2.push({ x: heavyBall.position.x, y: heavyBall.position.y });
+        if (trail1.length > 25) trail1.shift();
+        if (trail2.length > 25) trail2.shift();
+      });
+
+      Events.on(render, "afterRender", () => {
+        const ctx = render.context;
+        drawStyledGround(ctx, width, height - 36, height);
+        drawTrajectoryTrail(ctx, trail1, "#38BDF8");
+        drawTrajectoryTrail(ctx, trail2, "#F59E0B");
+        drawStyledCircle(ctx, lightBall.position.x, lightBall.position.y, 16, "cyan", `${currentM1}kg`);
+        drawStyledCircle(ctx, heavyBall.position.x, heavyBall.position.y, 28, "amber", `${currentM2}kg`);
+
+        if (lightBall.speed > 0.4) {
+          drawVectorArrow(ctx, lightBall.position.x - 24, lightBall.position.y, 0, lightBall.velocity.y * 2.5, "#38BDF8", "v₁");
+        }
+        if (heavyBall.speed > 0.4) {
+          drawVectorArrow(ctx, heavyBall.position.x + 36, heavyBall.position.y, 0, heavyBall.velocity.y * 2.5, "#F59E0B", "v₂");
+        }
+        drawScientificGridBehind(ctx, width, height);
+      });
+
       Composite.add(engine.world, [ground, lightBall, heavyBall]);
       updateScene = (parameters) => {
         engine.gravity.y = parameters.gravity;
+        currentM1 = parameters.mass1;
+        currentM2 = parameters.mass2;
         Body.setMass(lightBall, parameters.mass1);
         Body.setMass(heavyBall, parameters.mass2 * 3);
         for (const ball of [lightBall, heavyBall]) {
@@ -458,6 +598,8 @@ export default function MechanicsLab() {
         }
         Body.setPosition(lightBall, { x: width / 2 - 70, y: 65 });
         Body.setPosition(heavyBall, { x: width / 2 + 70, y: 65 });
+        trail1.length = 0;
+        trail2.length = 0;
       };
     } else if (experiment === "circular") {
       engine.gravity.y = 0;
@@ -467,32 +609,53 @@ export default function MechanicsLab() {
       let sceneAngularSpeed = angularSpeed;
       let radius = Math.min(isMobile ? 115 : 155, lengthOrRadius * 0.7);
 
-      const centerPin = Bodies.circle(cx, cy, 9, { isStatic: true, render: { fillStyle: "#38BDF8" } });
-      const orbiter = Bodies.circle(cx + radius, cy, 18, { isStatic: true, render: { fillStyle: "#F97316" } });
+      const centerPin = Bodies.circle(cx, cy, 9, { isStatic: true, render: { fillStyle: "transparent" } });
+      const orbiter = Bodies.circle(cx + radius, cy, 18, { isStatic: true, render: { fillStyle: "transparent" } });
+      const trail: { x: number; y: number }[] = [];
 
       Events.on(engine, "beforeUpdate", () => {
         angle += sceneAngularSpeed;
-        Body.setPosition(orbiter, {
-          x: cx + Math.cos(angle) * radius,
-          y: cy + Math.sin(angle) * radius,
-        });
+        const nx = cx + Math.cos(angle) * radius;
+        const ny = cy + Math.sin(angle) * radius;
+        Body.setPosition(orbiter, { x: nx, y: ny });
+        trail.push({ x: nx, y: ny });
+        if (trail.length > 42) trail.shift();
       });
 
       Events.on(render, "afterRender", () => {
         const ctx = render.context;
-        ctx.strokeStyle = "#1E293B";
+        ctx.save();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
         ctx.setLineDash([5, 5]);
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
+        ctx.restore();
 
-        ctx.strokeStyle = "#38BDF8";
+        drawTrajectoryTrail(ctx, trail, "#22D3EE");
+
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.lineTo(orbiter.position.x, orbiter.position.y);
         ctx.stroke();
+
+        drawPivotJoint(ctx, cx, cy, 9, "#22D3EE");
+        drawStyledCircle(ctx, orbiter.position.x, orbiter.position.y, 18, "amber");
+
+        const tangentLen = Math.min(55, Math.max(22, sceneAngularSpeed * 450));
+        const tx = -Math.sin(angle) * tangentLen;
+        const ty = Math.cos(angle) * tangentLen;
+        drawVectorArrow(ctx, orbiter.position.x, orbiter.position.y, tx, ty, "#22D3EE", "v");
+
+        const inwardLen = Math.min(48, Math.max(18, sceneAngularSpeed * 380));
+        const fx = -Math.cos(angle) * inwardLen;
+        const fy = -Math.sin(angle) * inwardLen;
+        drawVectorArrow(ctx, orbiter.position.x, orbiter.position.y, fx, fy, "#10B981", "Fc");
+
+        drawScientificGridBehind(ctx, width, height);
       });
 
       Composite.add(engine.world, [centerPin, orbiter]);
@@ -500,22 +663,24 @@ export default function MechanicsLab() {
         radius = Math.min(isMobile ? 115 : 155, parameters.lengthOrRadius * 0.7);
         angle = 0;
         Body.setPosition(orbiter, { x: cx + radius, y: cy });
-        // The existing beforeUpdate handler reads the current mutable values.
         sceneAngularSpeed = parameters.angularSpeed;
+        trail.length = 0;
       };
     } else if (experiment === "friction") {
       const ground = Bodies.rectangle(width / 2, height - 25, width, 50, {
         isStatic: true,
         friction: frictionCoeff,
-        render: { fillStyle: "#1E293B" },
+        render: { fillStyle: "transparent" },
       });
       const block = Bodies.rectangle(80, height - 75, 60, 50, {
         mass: mass1,
         friction: frictionCoeff,
         frictionStatic: frictionCoeff * 1.2,
-        render: { fillStyle: "#F97316" },
+        render: { fillStyle: "transparent" },
       });
       let sceneAppliedForce = appliedForce;
+      let sceneFrictionCoeff = frictionCoeff;
+      let sceneMass = mass1;
 
       Events.on(engine, "beforeUpdate", () => {
         if (block.position.x < width - 60) {
@@ -523,9 +688,27 @@ export default function MechanicsLab() {
         }
       });
 
+      Events.on(render, "afterRender", () => {
+        const ctx = render.context;
+        drawStyledGround(ctx, width, height - 50, height);
+        drawStyledBox(ctx, block.position.x, block.position.y, 60, 50, block.angle, "amber", `${sceneMass}kg`);
+
+        if (sceneAppliedForce > 0) {
+          const fLen = Math.min(75, Math.max(18, sceneAppliedForce * 1.1));
+          drawVectorArrow(ctx, block.position.x + 30, block.position.y, fLen, 0, "#10B981", "F");
+        }
+        if (block.speed > 0.1 || (sceneAppliedForce > 0 && sceneFrictionCoeff > 0)) {
+          const fricLen = Math.min(55, Math.max(14, sceneFrictionCoeff * 55));
+          drawVectorArrow(ctx, block.position.x - 30, block.position.y + 16, -fricLen, 0, "#22D3EE", "f");
+        }
+        drawScientificGridBehind(ctx, width, height);
+      });
+
       Composite.add(engine.world, [ground, block]);
       updateScene = (parameters) => {
         sceneAppliedForce = parameters.appliedForce;
+        sceneFrictionCoeff = parameters.frictionCoeff;
+        sceneMass = parameters.mass1;
         ground.friction = parameters.frictionCoeff;
         block.friction = parameters.frictionCoeff;
         block.frictionStatic = parameters.frictionCoeff * 1.2;
@@ -548,18 +731,42 @@ export default function MechanicsLab() {
           restitution,
           friction: 0,
           frictionAir: 0.0001,
-          render: { fillStyle: i === 0 ? "#F97316" : "#38BDF8" },
+          render: { fillStyle: "transparent" },
         });
         const constraint = Constraint.create({
           pointA: { x, y: startY },
           bodyB: circle,
-          render: { strokeStyle: "#475569", lineWidth: 2 },
+          render: { strokeStyle: "#64748B", lineWidth: 2 },
         });
         Composite.add(engine.world, [circle, constraint]);
         cradleBodies.push(circle);
         cradleOrigins.push({ x, y: startY + (isMobile ? 160 : 195) });
         if (i === 0) Body.translate(circle, { x: isMobile ? -90 : -140, y: -60 });
       }
+
+      Events.on(render, "afterRender", () => {
+        const ctx = render.context;
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(startX - 20, startY);
+        ctx.lineTo(startX + 4 * (r * 2 + 2) + 20, startY);
+        ctx.stroke();
+
+        cradleOrigins.forEach((origin) => {
+          drawPivotJoint(ctx, origin.x, startY, 5, "#38BDF8");
+        });
+
+        cradleBodies.forEach((circle, i) => {
+          drawStyledCircle(ctx, circle.position.x, circle.position.y, r, i === 0 ? "amber" : "cyan");
+          if (circle.speed > 0.5) {
+            drawVectorArrow(ctx, circle.position.x, circle.position.y, circle.velocity.x * 2.5, circle.velocity.y * 2.5, "#10B981");
+          }
+        });
+
+        drawScientificGridBehind(ctx, width, height);
+      });
+
       updateScene = (parameters) => {
         cradleBodies.forEach((circle, i) => {
           circle.restitution = parameters.restitution;
@@ -582,15 +789,35 @@ export default function MechanicsLab() {
       const bob = Bodies.rectangle(width / 2, isMobile ? 210 : 260, 65, 65, {
         restitution: 0.8,
         frictionAir: 0.005,
-        render: { fillStyle: "#38BDF8" },
+        render: { fillStyle: "transparent" },
       });
       const spring = Constraint.create({
         pointA: anchor,
         bodyB: bob,
         stiffness: 0.03,
         damping: 0.01,
-        render: { strokeStyle: "#F97316", lineWidth: 4 },
+        render: { visible: false },
       });
+      const trail: { x: number; y: number }[] = [];
+
+      Events.on(engine, "afterUpdate", () => {
+        trail.push({ x: bob.position.x, y: bob.position.y });
+        if (trail.length > 32) trail.shift();
+      });
+
+      Events.on(render, "afterRender", () => {
+        const ctx = render.context;
+        drawTrajectoryTrail(ctx, trail, "#22D3EE");
+        drawHelicalSpring(ctx, anchor.x, anchor.y, bob.position.x, bob.position.y - 32, 10, 11, "#F59E0B");
+        drawPivotJoint(ctx, anchor.x, anchor.y, 7, "#F59E0B");
+        drawStyledBox(ctx, bob.position.x, bob.position.y, 65, 65, bob.angle, "cyan", "m");
+
+        if (Math.abs(bob.velocity.y) > 0.4) {
+          drawVectorArrow(ctx, bob.position.x + 44, bob.position.y, 0, bob.velocity.y * 3, "#22D3EE", "v");
+        }
+        drawScientificGridBehind(ctx, width, height);
+      });
+
       Composite.add(engine.world, [bob, spring]);
       updateScene = (parameters) => {
         engine.gravity.y = parameters.gravity;
@@ -599,6 +826,7 @@ export default function MechanicsLab() {
         Body.setPosition(bob, { x: width / 2, y: isMobile ? 210 : 260 });
         Body.setVelocity(bob, { x: 0, y: 0 });
         Body.setAngularVelocity(bob, 0);
+        trail.length = 0;
       };
     }
 
@@ -648,9 +876,14 @@ export default function MechanicsLab() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
       <div className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
-        <div className="flex items-center gap-2 text-orange-400 font-bold border-b border-slate-800 pb-3">
-          <Sliders className="w-5 h-5" />
-          <span>Curriculum Experiments</span>
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
+            <Sliders className="w-4 h-4" />
+            <span>Curriculum Experiments</span>
+          </div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            8 Labs
+          </span>
         </div>
 
         <div className="grid grid-cols-2 gap-1.5">
@@ -666,11 +899,12 @@ export default function MechanicsLab() {
           ].map((item) => (
             <button
               key={item.id}
+              type="button"
               onClick={() => setExperiment(item.id as ExperimentType)}
-              className={`py-2 px-2 rounded-lg text-[11px] font-bold border transition ${
+              className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
                 experiment === item.id
-                  ? "bg-orange-500/20 border-orange-500 text-orange-300"
-                  : "border-slate-700 text-slate-400 hover:text-white"
+                  ? "bg-amber-500/15 border-amber-500/70 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.15)]"
+                  : "border-slate-800 bg-[#0B0F19]/60 text-slate-400 hover:border-slate-700 hover:text-white"
               }`}
             >
               {item.label}
@@ -679,116 +913,156 @@ export default function MechanicsLab() {
         </div>
 
         {experiment !== "circular" && (
-          <div>
-            <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Gravity (g)</span>
-              <span className="text-orange-400 font-mono">{gReal.toFixed(1)} m/s²</span>
-            </div>
-            <input type="range" min="0.2" max="2.5" step="0.1" value={gravity} onChange={(e) => setGravity(parseFloat(e.target.value))} className="w-full accent-orange-500" />
-          </div>
+          <LabSlider
+            label="Gravity (g)"
+            valueDisplay={`${gReal.toFixed(1)} m/s²`}
+            min={0.2}
+            max={2.5}
+            step={0.1}
+            value={gravity}
+            onChange={setGravity}
+            accent="amber"
+          />
         )}
 
         {experiment === "projectile" && (
           <>
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-emerald-400 flex items-center gap-1"><Target className="w-3 h-3" /> Target Distance (x)</span>
-                <span className="text-emerald-400 font-mono font-bold">{targetDistance} m</span>
-              </div>
-              <input type="range" min="15" max="65" step="1" value={targetDistance} onChange={(e) => setTargetDistance(Number(e.target.value))} className="w-full accent-emerald-500" />
-            </div>
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-400">Launch Angle (θ)</span>
-                <span className="text-cyan-400 font-mono">{launchAngle}°</span>
-              </div>
-              <input type="range" min="15" max="80" step="1" value={launchAngle} onChange={(e) => setLaunchAngle(Number(e.target.value))} className="w-full accent-cyan-500" />
-            </div>
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-400">Initial Velocity (v₀)</span>
-                <span className="text-cyan-400 font-mono">{launchPower} m/s</span>
-              </div>
-              <input type="range" min="10" max="28" step="1" value={launchPower} onChange={(e) => setLaunchPower(Number(e.target.value))} className="w-full accent-cyan-500" />
-            </div>
-            <div className="bg-slate-900/90 border border-slate-800 p-2.5 rounded-xl text-xs flex items-center justify-between">
-              <span className="text-slate-400 flex items-center gap-1"><Calculator className="w-3.5 h-3.5 text-cyan-400" /> Theoretical Range:</span>
-              <span className="text-cyan-400 font-mono font-bold">{theoreticalRange} m</span>
+            <LabSlider
+              label={
+                <span className="text-emerald-300 flex items-center gap-1">
+                  <Target className="w-3 h-3" /> Target Distance (x)
+                </span>
+              }
+              valueDisplay={`${targetDistance} m`}
+              min={15}
+              max={65}
+              step={1}
+              value={targetDistance}
+              onChange={setTargetDistance}
+              accent="emerald"
+            />
+            <LabSlider
+              label="Launch Angle (θ)"
+              valueDisplay={`${launchAngle}°`}
+              min={15}
+              max={80}
+              step={1}
+              value={launchAngle}
+              onChange={setLaunchAngle}
+              accent="cyan"
+            />
+            <LabSlider
+              label="Initial Velocity (v₀)"
+              valueDisplay={`${launchPower} m/s`}
+              min={10}
+              max={28}
+              step={1}
+              value={launchPower}
+              onChange={setLaunchPower}
+              accent="cyan"
+            />
+            <div className="bg-[#0B0F19] border border-slate-800 p-2.5 rounded-xl text-xs flex items-center justify-between">
+              <span className="text-slate-400 flex items-center gap-1.5">
+                <Calculator className="w-3.5 h-3.5 text-cyan-400" /> Theoretical Range
+              </span>
+              <span className="text-cyan-300 font-mono font-bold">{theoreticalRange} m</span>
             </div>
           </>
         )}
 
         {(experiment === "atwood" || experiment === "freefall") && (
           <>
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-cyan-400">Mass 1 (m₁)</span>
-                <span className="text-cyan-400 font-mono">{mass1} kg</span>
-              </div>
-              <input type="range" min="1" max="10" step="1" value={mass1} onChange={(e) => setMass1(Number(e.target.value))} className="w-full accent-cyan-500" />
-            </div>
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-orange-400">Mass 2 (m₂)</span>
-                <span className="text-orange-400 font-mono">{mass2} kg</span>
-              </div>
-              <input type="range" min="1" max="10" step="1" value={mass2} onChange={(e) => setMass2(Number(e.target.value))} className="w-full accent-orange-500" />
-            </div>
+            <LabSlider
+              label="Mass 1 (m₁)"
+              valueDisplay={`${mass1} kg`}
+              min={1}
+              max={10}
+              step={1}
+              value={mass1}
+              onChange={setMass1}
+              accent="cyan"
+            />
+            <LabSlider
+              label="Mass 2 (m₂)"
+              valueDisplay={`${mass2} kg`}
+              min={1}
+              max={10}
+              step={1}
+              value={mass2}
+              onChange={setMass2}
+              accent="amber"
+            />
           </>
         )}
 
         {(experiment === "pendulum" || experiment === "circular") && (
-          <div>
-            <div className="flex justify-between text-xs mb-1">
-              <span className="text-cyan-400">{experiment === "pendulum" ? "String Length (L)" : "Orbit Radius (r)"}</span>
-              <span className="text-cyan-400 font-mono">{(lengthOrRadius / 100).toFixed(2)} m</span>
-            </div>
-            <input type="range" min="100" max="240" step="10" value={lengthOrRadius} onChange={(e) => setLengthOrRadius(Number(e.target.value))} className="w-full accent-cyan-500" />
-          </div>
+          <LabSlider
+            label={experiment === "pendulum" ? "String Length (L)" : "Orbit Radius (r)"}
+            valueDisplay={`${(lengthOrRadius / 100).toFixed(2)} m`}
+            min={100}
+            max={240}
+            step={10}
+            value={lengthOrRadius}
+            onChange={setLengthOrRadius}
+            accent="cyan"
+          />
         )}
 
         {experiment === "circular" && (
-          <div>
-            <div className="flex justify-between text-xs mb-1">
-              <span className="text-orange-400">Angular Speed (ω)</span>
-              <span className="text-orange-400 font-mono">{(angularSpeed * 60).toFixed(1)} rad/s</span>
-            </div>
-            <input type="range" min="0.01" max="0.12" step="0.01" value={angularSpeed} onChange={(e) => setAngularSpeed(parseFloat(e.target.value))} className="w-full accent-orange-500" />
-          </div>
+          <LabSlider
+            label="Angular Speed (ω)"
+            valueDisplay={`${(angularSpeed * 60).toFixed(1)} rad/s`}
+            min={0.01}
+            max={0.12}
+            step={0.01}
+            value={angularSpeed}
+            onChange={setAngularSpeed}
+            accent="amber"
+          />
         )}
 
         {experiment === "friction" && (
           <>
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-400">Applied Force (F)</span>
-                <span className="text-orange-400 font-mono">{appliedForce} N</span>
-              </div>
-              <input type="range" min="0" max="60" step="5" value={appliedForce} onChange={(e) => setAppliedForce(Number(e.target.value))} className="w-full accent-orange-500" />
-            </div>
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-400">Friction Coeff (μ)</span>
-                <span className="text-cyan-400 font-mono">{frictionCoeff}</span>
-              </div>
-              <input type="range" min="0" max="1" step="0.05" value={frictionCoeff} onChange={(e) => setFrictionCoeff(parseFloat(e.target.value))} className="w-full accent-cyan-500" />
-            </div>
+            <LabSlider
+              label="Applied Force (F)"
+              valueDisplay={`${appliedForce} N`}
+              min={0}
+              max={60}
+              step={5}
+              value={appliedForce}
+              onChange={setAppliedForce}
+              accent="amber"
+            />
+            <LabSlider
+              label="Friction Coeff (μ)"
+              valueDisplay={`${frictionCoeff}`}
+              min={0}
+              max={1}
+              step={0.05}
+              value={frictionCoeff}
+              onChange={setFrictionCoeff}
+              accent="cyan"
+            />
           </>
         )}
 
         {experiment === "cradle" && (
-          <div>
-            <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-400">Elasticity (Restitution)</span>
-              <span className="text-cyan-400 font-mono">{(restitution * 100).toFixed(0)}%</span>
-            </div>
-            <input type="range" min="0.1" max="1" step="0.05" value={restitution} onChange={(e) => setRestitution(parseFloat(e.target.value))} className="w-full accent-cyan-500" />
-          </div>
+          <LabSlider
+            label="Elasticity (Restitution)"
+            valueDisplay={`${(restitution * 100).toFixed(0)}%`}
+            min={0.1}
+            max={1}
+            step={0.05}
+            value={restitution}
+            onChange={setRestitution}
+            accent="cyan"
+          />
         )}
 
         <button
+          type="button"
           onClick={() => setResetKey((k) => k + 1)}
-          className="mt-auto flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-400 text-slate-950 py-2.5 px-4 rounded-xl text-xs font-bold transition"
+          className="mt-auto flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 py-2.5 px-4 rounded-xl text-xs font-bold shadow-[0_0_20px_rgba(16,185,129,0.25)] transition cursor-pointer"
         >
           <Play className="w-4 h-4" /> Launch / Reset Experiment
         </button>
@@ -796,31 +1070,33 @@ export default function MechanicsLab() {
 
       <div className="lg:col-span-3 flex flex-col gap-4">
         <div className="bg-[#0B0F19] border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
-          <div className="bg-[#0F1626] px-4 py-2 border-b border-slate-800 flex justify-between items-center">
-            <span className="text-[11px] font-mono text-slate-400">2D RIGID BODY PHYSICS WORKSPACE</span>
-            <span className="text-[11px] text-slate-500">Interactive Canvas</span>
+          <div className="bg-[#0F1626] px-4 py-2.5 border-b border-slate-800 flex justify-between items-center">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">
+              2D Rigid Body Physics Workspace
+            </span>
+            <span className="text-[11px] font-mono text-slate-400">
+              Vectors · Trails · Grid
+            </span>
           </div>
           <div ref={sceneRef} className="w-full overflow-hidden" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-            <div className="flex items-center gap-2 text-cyan-400 text-xs font-bold mb-1.5">
-              <BookOpen className="w-4 h-4" />
-              <span>{info.title}</span>
-            </div>
-            <div className="bg-[#0B0F19] border border-slate-800/80 rounded-lg px-3 py-2 font-mono text-xs text-amber-300 my-1">
-              {info.formula}
-            </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">{info.desc}</p>
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          <FormulaCard
+            title={info.title}
+            primaryFormula={info.formula}
+            secondaryFormula={info.secondaryFormula}
+            symbols={info.symbols}
+            description={info.desc}
+            accent="cyan"
+          />
 
-          <div className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-            <div className="flex items-center gap-2 text-orange-400 text-xs font-bold mb-2">
+          <div className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+            <div className="flex items-center gap-2 text-amber-400 text-xs font-bold">
               <Gauge className="w-4 h-4" />
-              <span>Live Analytical Telemetry</span>
+              <span className="text-white">Live Analytical Telemetry</span>
             </div>
-            <div className="grid grid-cols-2 gap-2.5 my-auto">
+            <div className="grid grid-cols-2 gap-2.5">
               {info.metrics.map((m) => (
                 <div key={m.label} className="bg-[#0B0F19] border border-slate-800/80 rounded-xl p-3">
                   <span className="text-[10px] text-slate-400 block mb-1">{m.label}</span>
@@ -830,13 +1106,15 @@ export default function MechanicsLab() {
             </div>
           </div>
 
-          <div className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-            <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold mb-1.5">
+          <div className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5">
+            <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold">
               <Lightbulb className="w-4 h-4" />
-              <span>Interactive Lab Objective</span>
+              <span className="text-white">Interactive Lab Objective</span>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed my-auto">{info.challenge}</p>
-            <span className="text-[10px] text-slate-500 mt-2">Adjust parameters on the left & click Launch/Reset</span>
+            <p className="text-xs text-slate-300 leading-relaxed">{info.challenge}</p>
+            <span className="text-[10px] text-slate-500 pt-1 border-t border-slate-800/80">
+              Adjust parameters on the left &amp; click Launch / Reset
+            </span>
           </div>
         </div>
       </div>

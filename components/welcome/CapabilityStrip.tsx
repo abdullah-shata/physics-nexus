@@ -46,25 +46,25 @@ export default function CapabilityStrip() {
   return (
     <section
       aria-label="Platform Capabilities"
-      className="rounded-2xl border border-slate-800/90 bg-[#0F1626]/90 p-4 sm:p-5"
+      className="rounded-2xl border border-slate-800/90 bg-[#0F1626]/90 p-2.5 lg:p-3"
     >
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 lg:gap-3 lg:grid-cols-4">
         {CAPABILITIES.map((item) => {
           const Icon = item.icon;
           return (
             <div
               key={item.label}
-              className="flex items-center gap-3.5 rounded-xl border border-slate-800/80 bg-[#0B0F19]/80 px-4 py-3"
+              className="flex items-center gap-3 rounded-xl border border-slate-800/80 bg-[#0B0F19]/80 px-3 py-2"
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-[#0F1626]">
-                <Icon className={`h-5 w-5 ${item.accent}`} />
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-[#0F1626]">
+                <Icon className={`h-4 w-4 ${item.accent}`} />
               </div>
               <div className="min-w-0">
-                <div className="flex items-baseline gap-2">
-                  <span className={`text-xl font-extrabold font-mono ${item.accent}`}>
+                <div className="flex items-baseline gap-1.5">
+                  <span className={`text-lg font-extrabold font-mono ${item.accent}`}>
                     {item.value}
                   </span>
-                  <span className="text-xs sm:text-sm font-bold text-white truncate">
+                  <span className="text-xs font-bold text-white truncate">
                     {item.label}
                   </span>
                 </div>

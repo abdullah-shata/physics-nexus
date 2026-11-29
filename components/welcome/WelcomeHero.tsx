@@ -10,7 +10,7 @@ interface WelcomeHeroProps {
 
 export default function WelcomeHero({ onLaunchDefault }: WelcomeHeroProps) {
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-slate-800/90 bg-[#0F1626]/90 px-6 py-10 sm:px-10 sm:py-14 shadow-[0_20px_70px_-20px_rgba(16,185,129,0.18)]">
+    <section className="relative overflow-hidden rounded-3xl border border-slate-800/90 bg-[#0F1626]/90 px-6 py-5 lg:px-8 lg:py-6 shadow-[0_20px_70px_-20px_rgba(16,185,129,0.18)]">
       {/* Subtle radial glow accents */}
       <div
         aria-hidden="true"
@@ -21,22 +21,22 @@ export default function WelcomeHero({ onLaunchDefault }: WelcomeHeroProps) {
         className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-cyan-500/10 blur-3xl animate-nexus-pulse-slow motion-reduce:animate-none"
       />
 
-      <div className="relative z-10 grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
-        <div className="space-y-6">
+      <div className="relative z-10 grid items-center gap-6 lg:gap-8 lg:grid-cols-[1.25fr_0.75fr]">
+        <div className="space-y-3.5">
           {/* Brand & HUE Edition Badge */}
           <div className="flex flex-wrap items-center gap-3">
-            <div className="h-12 w-12 rounded-full overflow-hidden border-2 border-cyan-500/40 shadow-[0_0_18px_rgba(34,211,238,0.25)] bg-[#0B0F19] shrink-0">
+            <div className="h-10 w-10 rounded-full overflow-hidden border-2 border-cyan-500/40 shadow-[0_0_18px_rgba(34,211,238,0.25)] bg-[#0B0F19] shrink-0">
               <Image
                 src="/hue-logo.png"
                 alt="HUE PhysicsNexus Logo"
-                width={48}
-                height={48}
+                width={40}
+                height={40}
                 className="h-full w-full object-cover scale-110"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                <Sparkles className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                <Sparkles className="h-3 w-3" />
                 HUE Edition
               </span>
               <span className="text-xs font-medium text-slate-400">
@@ -46,14 +46,14 @@ export default function WelcomeHero({ onLaunchDefault }: WelcomeHeroProps) {
           </div>
 
           {/* Headline */}
-          <div className="space-y-3">
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.1]">
+          <div className="space-y-2">
+            <h1 className="text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-[1.1]">
               Physics<span className="text-cyan-400">Nexus</span>
-              <span className="block mt-1.5 text-xl sm:text-2xl font-semibold text-slate-300">
+              <span className="block mt-1 text-lg lg:text-xl font-semibold text-slate-300">
                 Interactive Electromechanical &amp; Wave Virtual Laboratory
               </span>
             </h1>
-            <p className="max-w-2xl text-sm sm:text-base text-slate-400 leading-relaxed">
+            <p className="max-w-2xl text-xs sm:text-sm text-slate-400 leading-relaxed">
               Explore rigid-body dynamics, harmonic wave interference, and live
               analog/digital circuits in a unified, real-time simulation workbench
               built for engineering and AI students.
@@ -61,11 +61,11 @@ export default function WelcomeHero({ onLaunchDefault }: WelcomeHeroProps) {
           </div>
 
           {/* Primary CTA */}
-          <div className="flex flex-wrap items-center gap-4 pt-1">
+          <div className="flex flex-wrap items-center gap-4 pt-0.5">
             <button
               type="button"
               onClick={onLaunchDefault}
-              className="group inline-flex items-center gap-2.5 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-[0_0_25px_rgba(16,185,129,0.35)] transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-[#0F1626] cursor-pointer"
+              className="group inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-[0_0_25px_rgba(16,185,129,0.35)] transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-[#0F1626] cursor-pointer"
             >
               <span>Launch Virtual Lab</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" />
@@ -78,7 +78,7 @@ export default function WelcomeHero({ onLaunchDefault }: WelcomeHeroProps) {
 
         {/* Scientific Orbital & Coordinate Grid SVG Visual */}
         <div className="relative flex items-center justify-center">
-          <div className="relative w-full max-w-[340px] aspect-square rounded-2xl border border-slate-800 bg-[#0B0F19]/95 p-4 shadow-inner">
+          <div className="relative w-full max-w-[215px] xl:max-w-[235px] aspect-square rounded-2xl border border-slate-800 bg-[#0B0F19]/95 p-3 shadow-inner">
             <svg
               viewBox="0 0 320 320"
               className="h-full w-full"
