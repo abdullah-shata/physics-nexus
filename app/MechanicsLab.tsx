@@ -12,6 +12,18 @@ import {
   pendulumTelemetry,
   projectileTelemetry,
   realGravity,
+  decomposeForces,
+  inclinedAtwoodEnergy,
+  inclineSpringEnergy,
+  mechanicsSamplesToCsv,
+  pendulumCollisionEnergy,
+  stepInclineSpring,
+  stepPendulumCollision,
+  stepInclinedAtwood,
+  type ForceSnapshot,
+  type InclineSpringState,
+  type PendulumCollisionState,
+  type InclinedAtwoodState,
 } from "../lib/physics/mechanics";
 import {
   drawHelicalSpring,
@@ -22,6 +34,7 @@ import {
   drawStyledGround,
   drawTrajectoryTrail,
   drawVectorArrow,
+  drawForceVectors,
 } from "../lib/physics/mechanicsCanvas";
 
 type ExperimentType =
@@ -32,7 +45,10 @@ type ExperimentType =
   | "circular"
   | "friction"
   | "cradle"
-  | "spring";
+  | "spring"
+  | "inclineSpring"
+  | "pendulumCollision"
+  | "inclinedAtwood";
 
 type MechanicsParameters = {
   gravity: number;
@@ -47,6 +63,23 @@ type MechanicsParameters = {
   appliedForce: number;
   lengthOrRadius: number;
   angularSpeed: number;
+  inclineAngle: number;
+  springK: number;
+  releaseAngle: number;
+  showFbd: boolean;
+  activeBody: string;
+};
+
+type CompoundSnapshot = {
+  body: string;
+  position: { x: number; y: number };
+  velocity: { x: number; y: number };
+  forces: ForceSnapshot;
+  kinetic: number;
+  potential: number;
+  thermal: number;
+  collision: number;
+  time: number;
 };
 
 type SceneRuntime = {
@@ -73,6 +106,14 @@ export default function MechanicsLab() {
 
   const [lengthOrRadius, setLengthOrRadius] = useState(180);
   const [angularSpeed, setAngularSpeed] = useState(0.05);
+  const [inclineAngle, setInclineAngle] = useState(25);
+  const [springK, setSpringK] = useState(80);
+  const [releaseAngle, setReleaseAngle] = useState(38);
+  const [showFbd, setShowFbd] = useState(false);
+  const [activeBody, setActiveBody] = useState("Block");
+  const [compoundSnapshot, setCompoundSnapshot] = useState<CompoundSnapshot | null>(null);
+  const [sampleCount, setSampleCount] = useState(0);
+  const samplesRef = useRef<Record<string, number | string | null>[]>([]);
 
   const gReal = realGravity(gravity);
   const projectile = projectileTelemetry(gravity, launchAngle, launchPower);
@@ -243,6 +284,18 @@ export default function MechanicsLab() {
           ],
           challenge: "Drag the cyan mass downward and release to observe damped harmonic oscillation.",
         };
+      case "inclineSpring":
+        return { title: "Incline, Friction & Spring Buffer", formula: "K + mgh + ½kx² + Q = constant", secondaryFormula: "Fspring = −kx · Q = ∫ μk N ds", symbols: [], desc: "An SI-integrated block descends the ramp, compresses the spring and rebounds while friction work accumulates in joules.", metrics: [{ label: "Spring stiffness", value: `${springK} N/m`, color: "text-cyan-400" }], challenge: "Change ramp angle, friction, mass and spring stiffness; reset to begin a new run." };
+      case "pendulumCollision":
+        return { title: "Pendulum Collision & Sliding Block", formula: "e = (v₂′ − v₁′)/(v₁ − v₂)", secondaryFormula: "ΔEcollision tracked separately from friction heat", symbols: [], desc: "A pendulum bob collides with the track block at the bottom of its arc; the block slides with track friction.", metrics: [{ label: "Restitution", value: restitution.toFixed(2), color: "text-cyan-400" }], challenge: "Choose bob or block as the FBD subject. Reset to release the bob again." };
+      case "inclinedAtwood": {
+        const theta = inclineAngle * Math.PI / 180;
+        const normalN = mass1 * gReal * Math.cos(theta);
+        const drive = mass2 * gReal - mass1 * gReal * Math.sin(theta);
+        const a = Math.abs(drive) <= frictionCoeff * 1.2 * normalN ? 0 : (drive - Math.sign(drive) * frictionCoeff * normalN) / (mass1 + mass2);
+        const tension = mass2 * (gReal - a);
+        return { title: "Inclined Atwood Pulley", formula: "a = (m₂g − m₁g sinθ − fₖ)/(m₁ + m₂)", secondaryFormula: `T = ${tension.toFixed(2)} N · a = ${a.toFixed(2)} m/s²`, symbols: [], desc: "A shared signed SI coordinate couples the incline and hanging masses with one tension and physical friction work.", metrics: [{ label: "Tension reference", value: `${tension.toFixed(2)} N`, color: "text-cyan-400" }, { label: "Acceleration", value: `${a.toFixed(2)} m/s²`, color: "text-amber-400" }], challenge: "Change both masses, incline angle, and friction to test sliding and static equilibrium." };
+      }
     }
   };
 
@@ -269,7 +322,149 @@ export default function MechanicsLab() {
       options: { width, height, wireframes: false, background: "transparent" },
     });
 
-    if (experiment === "atwood") {
+    if (experiment === "inclineSpring" || experiment === "pendulumCollision" || experiment === "inclinedAtwood") {
+      engine.gravity.y = 0;
+      const rampAngle = inclineAngle * Math.PI / 180;
+      const rampLength = Math.min(width * 0.74, 300);
+      const rampCenter = { x: width / 2, y: height * 0.62 };
+      let rampStart = { x: rampCenter.x - Math.cos(rampAngle) * rampLength / 2, y: rampCenter.y - Math.sin(rampAngle) * rampLength / 2 };
+      const track = Bodies.rectangle(width / 2, height * 0.62, rampLength, 16, { isStatic: true, angle: experiment === "pendulumCollision" ? 0 : rampAngle, render: { fillStyle: "transparent" } });
+      const block = Bodies.rectangle(rampStart.x, rampStart.y, 42, 30, { isStatic: true, render: { fillStyle: "transparent" } });
+      const secondary = Bodies.rectangle(width * 0.5, height * 0.5, 38, 30, { isStatic: true, render: { fillStyle: "transparent" } });
+      const pivot = { x: width * 0.34, y: height * 0.17 };
+      const bob = Bodies.circle(pivot.x, pivot.y + lengthOrRadius, 20, { isStatic: true, render: { fillStyle: "transparent" } });
+      let trackY = pivot.y + lengthOrRadius + 15;
+      const pulley = { x: rampStart.x, y: rampStart.y - 38 };
+      const samples: Record<string, number | string | null>[] = samplesRef.current;
+      const normalizedActiveBody = experiment === "inclineSpring" ? "Block" : experiment === "pendulumCollision" ? (activeBody === "Block" ? "Block" : "Bob") : (activeBody === "Hanging mass" ? "Hanging mass" : "Incline mass");
+      let sceneParameters: MechanicsParameters = { gravity, restitution, resetKey, launchAngle, launchPower, targetDistance, mass1, mass2, frictionCoeff, appliedForce, lengthOrRadius, angularSpeed, inclineAngle, springK, releaseAngle, showFbd, activeBody: normalizedActiveBody };
+      let inclineState: InclineSpringState = { position: 0.25, velocity: 0, thermalLoss: 0, time: 0 };
+      let pendulumState: PendulumCollisionState = { angle: -releaseAngle * Math.PI / 180, angularVelocity: 0, blockPosition: 0, blockVelocity: 0, collided: false, thermalLoss: 0, collisionLoss: 0, time: 0 };
+      let atwoodState: InclinedAtwoodState = { position: 0, velocity: 0, thermalLoss: 0, collisionLoss: 0, time: 0 };
+      let displaySnapshot: CompoundSnapshot | null = null;
+      let lastUiTime = -Infinity; let lastSampleTime = -0.1; let previousReset = -1;
+      const renderBody = (body: Matter.Body, point: { x: number; y: number }, velocity: { x: number; y: number }) => {
+        Matter.Body.setPosition(body, point);
+        Matter.Body.setVelocity(body, { x: velocity.x * 100 / 60, y: velocity.y * 100 / 60 });
+      };
+      const forceMagnitude = (v: { x: number; y: number }) => Math.hypot(v.x, v.y);
+      const totalForce = (forces: ForceSnapshot) => Object.values(forces).reduce((sum, f) => ({ x: sum.x + f.x, y: sum.y + f.y }), { x: 0, y: 0 });
+      const publish = (snapshot: CompoundSnapshot) => {
+        if (snapshot.time - lastUiTime >= 0.1) { lastUiTime = snapshot.time; displaySnapshot = snapshot; setCompoundSnapshot(snapshot); }
+        if (snapshot.time - lastSampleTime >= 0.1 && samples.length < 10000) {
+          lastSampleTime = snapshot.time;
+          const net = totalForce(snapshot.forces);
+          samples.push({ time_s: snapshot.time, x_m: snapshot.position.x, y_m: snapshot.position.y, vx_m_s: snapshot.velocity.x, vy_m_s: snapshot.velocity.y,
+            force_x_N: net.x, force_y_N: net.y, weight_N: forceMagnitude(snapshot.forces.weight), normal_N: forceMagnitude(snapshot.forces.normal),
+            friction_N: forceMagnitude(snapshot.forces.staticFriction) + forceMagnitude(snapshot.forces.kineticFriction), tension_N: forceMagnitude(snapshot.forces.tension), spring_N: forceMagnitude(snapshot.forces.spring),
+            kinetic_J: snapshot.kinetic, potential_J: snapshot.potential, thermal_J: snapshot.thermal, collision_loss_J: snapshot.collision });
+          setSampleCount(samples.length);
+        }
+      };
+      const resetRun = () => {
+        inclineState = { position: 0.25, velocity: 0, thermalLoss: 0, time: 0 };
+        pendulumState = { angle: -sceneParameters.releaseAngle * Math.PI / 180, angularVelocity: 0, blockPosition: 0, blockVelocity: 0, collided: false, thermalLoss: 0, collisionLoss: 0, time: 0 };
+        atwoodState = { position: 0, velocity: 0, thermalLoss: 0, collisionLoss: 0, time: 0 };
+        samples.length = 0; setSampleCount(0); lastSampleTime = -0.1; lastUiTime = -Infinity;
+        setCompoundSnapshot(null);
+      };
+      const makeSnapshot = (dt: number) => {
+        const g = realGravity(sceneParameters.gravity);
+        if (experiment === "inclineSpring") {
+          const theta = sceneParameters.inclineAngle * Math.PI / 180;
+          const maximum = Math.min(2.8, rampLength / 100);
+          const springStart = maximum * 0.61;
+          const stepped = stepInclineSpring(inclineState, { mass: sceneParameters.mass1, gravity: g, angleRadians: theta, muStatic: sceneParameters.frictionCoeff * 1.2, muKinetic: sceneParameters.frictionCoeff, springK: sceneParameters.springK, springStart, maxTravel: maximum }, dt);
+          inclineState = stepped.state;
+          const tangent = { x: Math.cos(theta), y: Math.sin(theta) };
+          const origin = { x: rampStart.x + tangent.x * inclineState.position * 100, y: rampStart.y + tangent.y * inclineState.position * 100 };
+          renderBody(block, origin, { x: tangent.x * inclineState.velocity, y: tangent.y * inclineState.velocity });
+          const springAnchor = { x: rampStart.x + tangent.x * springStart * 100, y: rampStart.y + tangent.y * springStart * 100 };
+          renderBody(secondary, springAnchor, { x: 0, y: 0 });
+          const energy = inclineSpringEnergy(inclineState, { mass: sceneParameters.mass1, gravity: g, angleRadians: theta, muStatic: sceneParameters.frictionCoeff * 1.2, muKinetic: sceneParameters.frictionCoeff, springK: sceneParameters.springK, springStart, maxTravel: maximum });
+          return { body: "Block", position: { x: tangent.x * inclineState.position, y: tangent.y * inclineState.position }, velocity: { x: tangent.x * inclineState.velocity, y: tangent.y * inclineState.velocity }, forces: stepped.forces, kinetic: energy.kinetic, potential: energy.gravitational + energy.spring, thermal: energy.thermalLoss, collision: 0, time: inclineState.time } satisfies CompoundSnapshot;
+        }
+        if (experiment === "pendulumCollision") {
+          const length = sceneParameters.lengthOrRadius / 100;
+          pendulumState = stepPendulumCollision(pendulumState, { bobMass: sceneParameters.mass1, blockMass: sceneParameters.mass2, length, gravity: g, restitution: sceneParameters.restitution, muKinetic: sceneParameters.frictionCoeff, dt, bobRadiusPx: 20, blockWidthPx: 42, blockHeightPx: 30, trackOffsetPx: 15, pixelsPerMeter: 100 });
+          const bobX = pivot.x + length * 100 * Math.sin(pendulumState.angle);
+          const bobY = pivot.y + length * 100 * Math.cos(pendulumState.angle);
+          renderBody(bob, { x: bobX, y: bobY }, { x: length * Math.cos(pendulumState.angle) * pendulumState.angularVelocity, y: -length * Math.sin(pendulumState.angle) * pendulumState.angularVelocity });
+          const blockX = pivot.x + pendulumState.blockPosition * 100;
+          renderBody(secondary, { x: blockX, y: trackY }, { x: pendulumState.blockVelocity, y: 0 });
+          const selectedBob = sceneParameters.activeBody !== "Block";
+          let forces: ForceSnapshot;
+          let position: { x: number; y: number }; let velocity: { x: number; y: number };
+          if (selectedBob) {
+            const radial = { x: Math.sin(pendulumState.angle), y: Math.cos(pendulumState.angle) };
+            const speed = length * pendulumState.angularVelocity;
+            const tensionMagnitude = Math.max(0, sceneParameters.mass1 * (speed * speed / length + g * Math.cos(pendulumState.angle)));
+            forces = decomposeForces({ mass: sceneParameters.mass1, gravity: { x: 0, y: g }, normal: { x: 0, y: -1 }, tangent: { x: 1, y: 0 }, velocityAlongTangent: length * Math.cos(pendulumState.angle) * pendulumState.angularVelocity, contact: false, muStatic: 0, muKinetic: 0, tension: { x: -radial.x * tensionMagnitude, y: -radial.y * tensionMagnitude } });
+            position = { x: length * Math.sin(pendulumState.angle), y: length * Math.cos(pendulumState.angle) }; velocity = { x: length * Math.cos(pendulumState.angle) * pendulumState.angularVelocity, y: -length * Math.sin(pendulumState.angle) * pendulumState.angularVelocity };
+          } else {
+            forces = decomposeForces({ mass: sceneParameters.mass2, gravity: { x: 0, y: g }, normal: { x: 0, y: -1 }, tangent: { x: 1, y: 0 }, velocityAlongTangent: pendulumState.blockVelocity, contact: pendulumState.collided, muStatic: sceneParameters.frictionCoeff, muKinetic: sceneParameters.frictionCoeff });
+            position = { x: pendulumState.blockPosition, y: 0 }; velocity = { x: pendulumState.blockVelocity, y: 0 };
+          }
+          const energy = pendulumCollisionEnergy(pendulumState, { bobMass: sceneParameters.mass1, blockMass: sceneParameters.mass2, length, gravity: g });
+          return { body: selectedBob ? "Bob" : "Block", position, velocity, forces, kinetic: energy.kinetic, potential: energy.potential, thermal: energy.thermalLoss, collision: energy.collisionLoss, time: pendulumState.time } satisfies CompoundSnapshot;
+        }
+        const theta = sceneParameters.inclineAngle * Math.PI / 180;
+        const stepped = stepInclinedAtwood(atwoodState, { inclineMass: sceneParameters.mass1, hangingMass: sceneParameters.mass2, angleRadians: theta, gravity: g, muStatic: sceneParameters.frictionCoeff * 1.2, muKinetic: sceneParameters.frictionCoeff, dt });
+        atwoodState = stepped.state;
+        const tangent = { x: Math.cos(theta), y: Math.sin(theta) };
+        const blockStart = { x: rampStart.x + tangent.x * Math.min(1.5, rampLength / 200), y: rampStart.y + tangent.y * Math.min(1.5, rampLength / 200) };
+        const blockOrigin = { x: blockStart.x - tangent.x * atwoodState.position * 100, y: blockStart.y - tangent.y * atwoodState.position * 100 };
+        const hangOrigin = { x: pulley.x, y: pulley.y + 35 + atwoodState.position * 100 };
+        renderBody(block, blockOrigin, { x: -tangent.x * atwoodState.velocity, y: -tangent.y * atwoodState.velocity });
+        renderBody(secondary, hangOrigin, { x: 0, y: atwoodState.velocity });
+        const selectedHang = sceneParameters.activeBody === "Hanging mass";
+        const forces = selectedHang
+          ? decomposeForces({ mass: sceneParameters.mass2, gravity: { x: 0, y: g }, normal: { x: 0, y: -1 }, tangent: { x: 0, y: 1 }, velocityAlongTangent: atwoodState.velocity, contact: false, muStatic: 0, muKinetic: 0, tension: { x: 0, y: -stepped.tension } })
+          : stepped.forces;
+        const energy = inclinedAtwoodEnergy(atwoodState, { inclineMass: sceneParameters.mass1, hangingMass: sceneParameters.mass2, angleRadians: theta, gravity: g, initialPosition: 0 });
+        const blockV = { x: -tangent.x * atwoodState.velocity, y: -tangent.y * atwoodState.velocity };
+        return { body: selectedHang ? "Hanging mass" : "Incline mass", position: selectedHang ? { x: 0, y: atwoodState.position } : { x: -tangent.x * atwoodState.position, y: -tangent.y * atwoodState.position }, velocity: selectedHang ? { x: 0, y: atwoodState.velocity } : blockV, forces, kinetic: energy.kinetic, potential: energy.potential, thermal: energy.thermalLoss, collision: energy.collisionLoss, time: atwoodState.time } satisfies CompoundSnapshot;
+      };
+      Events.on(engine, "afterUpdate", () => {
+        const dt = Math.min(0.04, Math.max(0, engine.timing.lastDelta / 1000 || 1 / 60));
+        publish(makeSnapshot(dt));
+      });
+      Events.on(render, "afterRender", () => {
+        const ctx = render.context;
+        if (experiment === "pendulumCollision") {
+          drawStyledGround(ctx, width, trackY + 18, height);
+          ctx.strokeStyle = "#64748B"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, trackY + 18); ctx.lineTo(width, trackY + 18); ctx.stroke();
+          ctx.strokeStyle = "#94A3B8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(pivot.x, pivot.y); ctx.lineTo(bob.position.x, bob.position.y); ctx.stroke(); drawPivotJoint(ctx, pivot.x, pivot.y, 7, "#38BDF8");
+          drawStyledCircle(ctx, bob.position.x, bob.position.y, 20, "amber", `${sceneParameters.mass1}kg`);
+          drawStyledBox(ctx, secondary.position.x, secondary.position.y, 42, 30, 0, "cyan", `${sceneParameters.mass2}kg`);
+        } else {
+          drawStyledGround(ctx, width, height - 24, height);
+          ctx.save(); ctx.translate(track.position.x, track.position.y); ctx.rotate(track.angle); ctx.fillStyle = "#334155"; ctx.fillRect(-rampLength / 2, -8, rampLength, 16); ctx.restore();
+          drawStyledBox(ctx, block.position.x, block.position.y, 42, 30, track.angle, "amber", `${sceneParameters.mass1}kg`);
+          if (experiment === "inclineSpring") {
+            const theta = sceneParameters.inclineAngle * Math.PI / 180; const tangent = { x: Math.cos(theta), y: Math.sin(theta) };
+            const anchor = { x: rampStart.x + tangent.x * Math.min(rampLength / 100 * 0.61, 2.8) * 100, y: rampStart.y + tangent.y * Math.min(rampLength / 100 * 0.61, 2.8) * 100 };
+            drawHelicalSpring(ctx, anchor.x, anchor.y, block.position.x, block.position.y, 8, 8, "#F59E0B");
+          } else {
+            ctx.strokeStyle = "#94A3B8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(block.position.x, block.position.y); ctx.lineTo(pulley.x, pulley.y); ctx.lineTo(secondary.position.x, secondary.position.y); ctx.stroke(); ctx.fillStyle = "#CBD5E1"; ctx.beginPath(); ctx.arc(pulley.x, pulley.y, 12, 0, Math.PI * 2); ctx.fill();
+            drawStyledBox(ctx, secondary.position.x, secondary.position.y, 38, 30, 0, "cyan", `${sceneParameters.mass2}kg`);
+          }
+        }
+        if (sceneParameters.showFbd && displaySnapshot) drawForceVectors(ctx, displaySnapshot.body === "Hanging mass" ? secondary.position.x : displaySnapshot.body === "Bob" ? bob.position.x : block.position.x, displaySnapshot.body === "Hanging mass" ? secondary.position.y : displaySnapshot.body === "Bob" ? bob.position.y : block.position.y, displaySnapshot.forces);
+        drawScientificGridBehind(ctx, width, height);
+      });
+      Composite.add(engine.world, [track, block, secondary, bob]);
+      updateScene = parameters => {
+        const selectedBody = experiment === "inclineSpring" ? "Block" : experiment === "pendulumCollision" ? (parameters.activeBody === "Block" ? "Block" : "Bob") : (parameters.activeBody === "Hanging mass" ? "Hanging mass" : "Incline mass");
+        sceneParameters = { ...parameters, activeBody: selectedBody };
+        if (parameters.resetKey !== previousReset) { previousReset = parameters.resetKey; resetRun(); }
+        track.angle = parameters.inclineAngle * Math.PI / 180;
+        const theta = parameters.inclineAngle * Math.PI / 180;
+        rampStart = { x: rampCenter.x - Math.cos(theta) * rampLength / 2, y: rampCenter.y - Math.sin(theta) * rampLength / 2 };
+        pulley.x = rampStart.x; pulley.y = rampStart.y - 38;
+        trackY = pivot.y + parameters.lengthOrRadius + 15;
+      };
+    } else if (experiment === "atwood") {
       engine.gravity.y = 0;
       const pulleyX = width / 2;
       const pulleyY = isMobile ? 65 : 80;
@@ -852,6 +1047,9 @@ export default function MechanicsLab() {
       Composite.clear(engine.world, false);
       Engine.clear(engine);
       render.canvas.remove();
+      samplesRef.current.length = 0;
+      setSampleCount(0);
+      setCompoundSnapshot(null);
     };
   }, [experiment]);
   /* eslint-enable react-hooks/exhaustive-deps */
@@ -870,8 +1068,13 @@ export default function MechanicsLab() {
       appliedForce,
       lengthOrRadius,
       angularSpeed,
+      inclineAngle,
+      springK,
+      releaseAngle,
+      showFbd,
+      activeBody,
     });
-  }, [gravity, restitution, resetKey, launchAngle, launchPower, targetDistance, mass1, mass2, frictionCoeff, appliedForce, lengthOrRadius, angularSpeed]);
+  }, [gravity, restitution, resetKey, launchAngle, launchPower, targetDistance, mass1, mass2, frictionCoeff, appliedForce, lengthOrRadius, angularSpeed, inclineAngle, springK, releaseAngle, showFbd, activeBody]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
@@ -882,7 +1085,7 @@ export default function MechanicsLab() {
             <span>Curriculum Experiments</span>
           </div>
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            8 Labs
+            11 Labs
           </span>
         </div>
 
@@ -896,6 +1099,9 @@ export default function MechanicsLab() {
             { id: "friction", label: "Newton & Friction" },
             { id: "cradle", label: "Momentum Cradle" },
             { id: "spring", label: "Hooke's Spring" },
+            { id: "inclineSpring", label: "Incline + Spring" },
+            { id: "pendulumCollision", label: "Pendulum Collision" },
+            { id: "inclinedAtwood", label: "Inclined Atwood" },
           ].map((item) => (
             <button
               key={item.id}
@@ -970,7 +1176,7 @@ export default function MechanicsLab() {
           </>
         )}
 
-        {(experiment === "atwood" || experiment === "freefall") && (
+        {(experiment === "atwood" || experiment === "freefall" || experiment === "inclineSpring" || experiment === "pendulumCollision" || experiment === "inclinedAtwood") && (
           <>
             <LabSlider
               label="Mass 1 (m₁)"
@@ -995,9 +1201,9 @@ export default function MechanicsLab() {
           </>
         )}
 
-        {(experiment === "pendulum" || experiment === "circular") && (
+        {(experiment === "pendulum" || experiment === "circular" || experiment === "pendulumCollision") && (
           <LabSlider
-            label={experiment === "pendulum" ? "String Length (L)" : "Orbit Radius (r)"}
+            label={experiment === "pendulum" || experiment === "pendulumCollision" ? "String Length (L)" : "Orbit Radius (r)"}
             valueDisplay={`${(lengthOrRadius / 100).toFixed(2)} m`}
             min={100}
             max={240}
@@ -1059,6 +1265,18 @@ export default function MechanicsLab() {
           />
         )}
 
+        {(experiment === "inclineSpring" || experiment === "pendulumCollision" || experiment === "inclinedAtwood") && <>
+          {(experiment === "inclineSpring" || experiment === "inclinedAtwood") && <LabSlider label="Incline Angle (θ)" valueDisplay={`${inclineAngle}°`} min={5} max={60} step={1} value={inclineAngle} onChange={setInclineAngle} accent="amber" />}
+          <LabSlider label="Track Friction (μk)" valueDisplay={frictionCoeff.toFixed(2)} min={0} max={1} step={0.05} value={frictionCoeff} onChange={setFrictionCoeff} accent="cyan" />
+          {experiment === "inclineSpring" && <LabSlider label="Spring Stiffness (k)" valueDisplay={`${springK} N/m`} min={20} max={180} step={5} value={springK} onChange={setSpringK} accent="emerald" />}
+          {experiment === "pendulumCollision" && <LabSlider label="Restitution (e)" valueDisplay={restitution.toFixed(2)} min={0} max={1} step={0.05} value={restitution} onChange={setRestitution} accent="emerald" />}
+          {experiment === "pendulumCollision" && <LabSlider label="Release Angle" valueDisplay={`${releaseAngle}°`} min={15} max={70} step={1} value={releaseAngle} onChange={setReleaseAngle} accent="amber" />}
+          <label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={showFbd} onChange={event => setShowFbd(event.target.checked)} />Show FBD</label>
+          <label className="text-xs text-slate-300">Active body <select className="ml-2 rounded bg-slate-900 p-1" value={experiment === "inclineSpring" ? "Block" : experiment === "pendulumCollision" ? (activeBody === "Block" ? "Block" : "Bob") : (activeBody === "Hanging mass" ? "Hanging mass" : "Incline mass")} onChange={event => setActiveBody(event.target.value)}>
+            {(experiment === "pendulumCollision" ? ["Bob", "Block"] : experiment === "inclinedAtwood" ? ["Incline mass", "Hanging mass"] : ["Block"]).map(body => <option key={body}>{body}</option>)}
+          </select></label>
+        </>}
+
         <button
           type="button"
           onClick={() => setResetKey((k) => k + 1)}
@@ -1117,6 +1335,21 @@ export default function MechanicsLab() {
             </span>
           </div>
         </div>
+        {(experiment === "inclineSpring" || experiment === "pendulumCollision" || experiment === "inclinedAtwood") && <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <section className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 text-xs text-slate-300">
+            <div className="font-bold text-cyan-300 mb-3">Selected body forces · N</div>
+            {showFbd && compoundSnapshot ? <div className="grid grid-cols-2 gap-2">{Object.entries(compoundSnapshot.forces).map(([name, force]) => <span key={name}>{name}: {Math.hypot(force.x, force.y).toFixed(2)} N</span>)}</div> : <p className="text-slate-500">Enable Show FBD to display vectors and force values.</p>}
+            <div className="mt-2 text-slate-500">Subject: {compoundSnapshot?.body ?? activeBody}</div>
+          </section>
+          <section className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 text-xs text-slate-300">
+            <div className="font-bold text-amber-300 mb-3">System energy · J</div>
+            {compoundSnapshot ? <>
+              {(() => { const sum = Math.abs(compoundSnapshot.kinetic) + Math.abs(compoundSnapshot.potential) + compoundSnapshot.thermal + compoundSnapshot.collision; const width = (value: number) => `${sum ? Math.min(100, Math.abs(value) / sum * 100) : 0}%`; return <div className="flex h-3 overflow-hidden rounded bg-slate-800"><span className="bg-cyan-400" style={{ width: width(compoundSnapshot.kinetic) }} /><span className="bg-amber-400" style={{ width: width(compoundSnapshot.potential) }} /><span className="bg-rose-400" style={{ width: width(compoundSnapshot.thermal) }} /><span className="bg-violet-500" style={{ width: width(compoundSnapshot.collision) }} /></div>; })()}
+              <div className="mt-3 grid grid-cols-2 gap-2"><span>KE {compoundSnapshot.kinetic.toFixed(3)}</span><span>PE {compoundSnapshot.potential.toFixed(3)}</span><span>Friction heat {compoundSnapshot.thermal.toFixed(3)}</span><span>Collision loss {compoundSnapshot.collision.toFixed(3)}</span></div>
+            </> : <p className="text-slate-500">Reset or launch to start a run.</p>}
+            <button type="button" disabled={!sampleCount} onClick={() => { try { const blob = new Blob([mechanicsSamplesToCsv(samplesRef.current)], { type: "text/csv;charset=utf-8" }); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "mechanics-run.csv"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); } catch { /* Keep the in-memory recorder available if the browser blocks downloads. */ } }} className="mt-3 rounded bg-emerald-700 px-3 py-2 disabled:opacity-40">Export CSV ({sampleCount})</button>
+          </section>
+        </div>}
       </div>
     </div>
   );

@@ -2,11 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   atwoodTelemetry,
+  collisionEnergyLoss,
   circularTelemetry,
+  decomposeForces,
   freeFallTelemetry,
   frictionTelemetry,
+  inclineSpringEnergy,
+  inclinedAtwoodEnergy,
+  mechanicsSamplesToCsv,
   pendulumTelemetry,
+  pendulumCollisionEnergy,
   projectileTelemetry,
+  stepInclineSpring,
+  stepInclinedAtwood,
+  stepPendulumCollision,
 } from "../lib/physics/mechanics.ts";
 import {
   deriveWaveValues,
@@ -30,6 +39,90 @@ test("mechanics telemetry retains current default values and display rounding", 
     maxStaticFriction: 10.584,
     kineticFriction: 8.82,
   });
+});
+
+test("force decomposition reports correct directions, static-to-kinetic transition and absent contact", () => {
+  const base = { mass: 2, gravity: { x: 0, y: 9.8 }, normal: { x: 0, y: -1 }, tangent: { x: 1, y: 0 }, velocityAlongTangent: 0, contact: true, muStatic: 0.5, muKinetic: 0.3 };
+  const held = decomposeForces({ ...base, applied: { x: 3, y: 0 } });
+  assert.deepEqual(held.weight, { x: 0, y: 19.6 });
+  assert.deepEqual(held.normal, { x: 0, y: -19.6 });
+  assert.equal(held.staticFriction.x, -3);
+  assert.deepEqual(held.kineticFriction, { x: 0, y: 0 });
+  const sliding = decomposeForces({ ...base, applied: { x: 12, y: 0 }, velocityAlongTangent: 1 });
+  assert.equal(sliding.staticFriction.x, 0);
+  assert.ok(Math.abs(sliding.kineticFriction.x + 5.88) < 1e-12);
+  const airborne = decomposeForces({ ...base, contact: false, spring: { x: 1, y: 2 } });
+  assert.equal(airborne.normal.x, 0);
+  assert.equal(airborne.normal.y, 0);
+  assert.deepEqual(airborne.staticFriction, { x: 0, y: 0 });
+  assert.deepEqual(airborne.spring, { x: 1, y: 2 });
+  assert.throws(() => decomposeForces({ ...base, mass: -1 }));
+});
+
+test("incline spring state compresses, rebounds and balances friction work in SI units", () => {
+  const parameters = { mass: 1, gravity: 9.8, angleRadians: Math.PI / 6, muStatic: 0, muKinetic: 0, springK: 80, springStart: 0.8, maxTravel: 2 };
+  let state = { position: 0.2, velocity: 0, thermalLoss: 0, time: 0 };
+  const initial = inclineSpringEnergy(state, parameters).total;
+  let maximumPosition = state.position; let reachedSpring = false; let rebounded = false;
+  for (let i = 0; i < 2400; i++) {
+    state = stepInclineSpring(state, parameters, 1 / 120).state;
+    if (state.position > parameters.springStart + 0.1) reachedSpring = true;
+    if (reachedSpring) maximumPosition = Math.max(maximumPosition, state.position);
+    if (reachedSpring && state.position < maximumPosition - 0.15) rebounded = true;
+  }
+  assert.ok(reachedSpring && rebounded);
+  assert.ok(Math.abs(inclineSpringEnergy(state, parameters).total - initial) < 0.15);
+
+  const rough = { ...parameters, muStatic: 0.3, muKinetic: 0.2 };
+  let roughState = { position: 0.2, velocity: 0, thermalLoss: 0, time: 0 };
+  const roughInitial = inclineSpringEnergy(roughState, rough).total;
+  for (let i = 0; i < 1200; i++) roughState = stepInclineSpring(roughState, rough, 1 / 120).state;
+  assert.ok(roughState.thermalLoss > 0);
+  assert.ok(Math.abs(inclineSpringEnergy(roughState, rough).total - roughInitial) < 0.3);
+});
+
+test("pendulum collision dissipation stays separate from track friction work", () => {
+  let state = { angle: -0.65, angularVelocity: 0, blockPosition: 0, blockVelocity: 0, collided: false, thermalLoss: 0, collisionLoss: 0, time: 0 };
+  const parameters = { bobMass: 1, blockMass: 2, length: 1.8, gravity: 9.8, restitution: 0.4, muKinetic: 0.2, bobRadiusPx: 20, blockWidthPx: 42, blockHeightPx: 30, trackOffsetPx: 15, pixelsPerMeter: 100 };
+  let impactAngle = Number.NaN;
+  for (let i = 0; i < 600; i++) {
+    const previous = state;
+    state = stepPendulumCollision(state, { ...parameters, dt: 1 / 120 });
+    if (!previous.collided && state.collided) impactAngle = state.angle;
+  }
+  assert.equal(state.collided, true);
+  assert.ok(impactAngle < 0, "physical bob/block contact occurs before the centerline crossing");
+  assert.ok(state.collisionLoss > 0);
+  assert.ok(state.thermalLoss > 0);
+  assert.ok(state.blockPosition > 0);
+  assert.equal(pendulumCollisionEnergy(state, parameters).collisionLoss, state.collisionLoss);
+  assert.ok(Math.abs(collisionEnergyLoss(1, 2, 4, 0, 0.4) - 4.48) < 1e-12);
+});
+
+test("inclined Atwood shares signed motion, static equilibrium and friction energy accounting", () => {
+  const resting = stepInclinedAtwood({ position: 0, velocity: 0, thermalLoss: 0, collisionLoss: 0, time: 0 }, { inclineMass: 2, hangingMass: 2, angleRadians: 0, gravity: 9.8, muStatic: 1.2, muKinetic: 0.3, dt: 0.1 });
+  assert.equal(resting.acceleration, 0);
+  assert.equal(resting.tension, 19.6);
+  assert.ok(Math.abs(resting.forces.normal.y + 19.6) < 1e-12);
+  let state = { position: 0, velocity: 0, thermalLoss: 0, collisionLoss: 0, time: 0 };
+  const parameters = { inclineMass: 2, hangingMass: 4, angleRadians: Math.PI / 6, gravity: 9.8, muStatic: 0.4, muKinetic: 0.2 };
+  const initial = inclinedAtwoodEnergy(state, { ...parameters, initialPosition: 0 }).total;
+  for (let i = 0; i < 1200; i++) state = stepInclinedAtwood(state, { ...parameters, dt: 1 / 120 }).state;
+  assert.ok(state.position > 0 && state.thermalLoss > 0);
+  const inclineForces = stepInclinedAtwood({ ...state, position: 0, velocity: 0 }, { ...parameters, dt: 1 / 120 }).forces;
+  assert.ok(Math.abs(Math.hypot(inclineForces.normal.x, inclineForces.normal.y) - parameters.inclineMass * parameters.gravity * Math.cos(parameters.angleRadians)) < 1e-10);
+  assert.ok(Math.abs(inclinedAtwoodEnergy(state, { ...parameters, initialPosition: 0 }).total - initial) < 0.5);
+  const stopped = stepInclinedAtwood({ position: 0, velocity: 2, thermalLoss: 0, collisionLoss: 0, time: 0 }, { ...parameters, dt: 1, maxTravel: 0.1 });
+  assert.ok(Math.abs(stopped.state.position) <= 0.1);
+  assert.ok(stopped.state.collisionLoss > 0);
+});
+
+test("CSV exports finite run-relative telemetry with stable escaped columns", () => {
+  const csv = mechanicsSamplesToCsv([{ time_s: 0.1, x_m: "1,2", force_x_N: -3, kinetic_J: 4 }]);
+  const rows = csv.split("\r\n");
+  assert.match(rows[0], /^time_s,x_m,y_m,vx_m_s,vy_m_s,force_x_N/);
+  assert.equal(rows.length, 2);
+  assert.match(rows[1], /"1,2"/);
 });
 
 test("wave derivations preserve frequency, phase, and velocities", () => {

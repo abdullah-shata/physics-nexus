@@ -1,5 +1,20 @@
 export type CanvasPaletteKey = "cyan" | "amber" | "emerald" | "slate";
 
+export function drawForceVectors(ctx: CanvasRenderingContext2D, x: number, y: number, forces: Record<string, { x: number; y: number }>, pixelsPerNewton = 8, maxPixels = 72) {
+  const style: Record<string, { color: string; label: string }> = {
+    weight: { color: "#F87171", label: "W" }, normal: { color: "#38BDF8", label: "N" },
+    staticFriction: { color: "#A78BFA", label: "fs" }, kineticFriction: { color: "#C084FC", label: "fk" },
+    tension: { color: "#34D399", label: "T" }, spring: { color: "#FBBF24", label: "Fs" },
+  };
+  for (const [kind, force] of Object.entries(forces)) {
+    const entry = style[kind];
+    const magnitude = Math.hypot(force.x, force.y);
+    if (!entry || !Number.isFinite(magnitude) || magnitude < 0.05) continue;
+    const length = Math.min(maxPixels, magnitude * pixelsPerNewton);
+    drawVectorArrow(ctx, x, y, force.x / magnitude * length, force.y / magnitude * length, entry.color, `${entry.label} ${magnitude.toFixed(1)} N`);
+  }
+}
+
 type PaletteDef = {
   light: string;
   dark: string;
