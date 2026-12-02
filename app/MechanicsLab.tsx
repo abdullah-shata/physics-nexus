@@ -7,7 +7,8 @@ import LabSlider from "../components/shared/LabSlider";
 import {
   atwoodTelemetry,
   circularTelemetry,
-  freeFallTelemetry,
+  collisionEnergyLoss,
+  forceEquilibrium,
   frictionTelemetry,
   pendulumTelemetry,
   projectileTelemetry,
@@ -48,7 +49,8 @@ type ExperimentType =
   | "spring"
   | "inclineSpring"
   | "pendulumCollision"
-  | "inclinedAtwood";
+  | "inclinedAtwood"
+  | "collision2d";
 
 type MechanicsParameters = {
   gravity: number;
@@ -68,6 +70,9 @@ type MechanicsParameters = {
   releaseAngle: number;
   showFbd: boolean;
   activeBody: string;
+  forces?: { magnitude: number; angleDegrees: number }[];
+  velocity1?: number;
+  velocity2?: number;
 };
 
 type CompoundSnapshot = {
@@ -109,6 +114,10 @@ export default function MechanicsLab() {
   const [inclineAngle, setInclineAngle] = useState(25);
   const [springK, setSpringK] = useState(80);
   const [releaseAngle, setReleaseAngle] = useState(38);
+  const [forces, setForces] = useState([{ magnitude: 10, angleDegrees: 0 }, { magnitude: 8, angleDegrees: 135 }, { magnitude: 6, angleDegrees: 240 }]);
+  const [velocity1, setVelocity1] = useState(5);
+  const [velocity2, setVelocity2] = useState(-2);
+  const equilibrium = forceEquilibrium(forces);
   const [showFbd, setShowFbd] = useState(false);
   const [activeBody, setActiveBody] = useState("Block");
   const [compoundSnapshot, setCompoundSnapshot] = useState<CompoundSnapshot | null>(null);
@@ -186,23 +195,13 @@ export default function MechanicsLab() {
         };
       }
       case "freefall": {
-        const impactVel = freeFallTelemetry(gravity).impactVelocity.toFixed(2);
+        const balance = forceEquilibrium(forces);
         return {
-          title: "Galileo's Equivalence Principle",
-          formula: "y = ½ g t²",
-          secondaryFormula: "v_f = √(2 · g · h)",
-          symbols: [
-            { symbol: "y", meaning: "Vertical drop (m)" },
-            { symbol: "g", meaning: "Gravity (m/s²)" },
-            { symbol: "t", meaning: "Fall time (s)" },
-            { symbol: "v_f", meaning: "Impact speed (m/s)" },
-          ],
-          desc: "In the absence of air resistance, all objects fall with identical acceleration regardless of their inertial mass.",
-          metrics: [
-            { label: "Gravitational Accel (g)", value: `${gReal.toFixed(1)} m/s²`, color: "text-amber-400" },
-            { label: "10m Impact Velocity", value: `${impactVel} m/s`, color: "text-cyan-400" },
-          ],
-          challenge: "Set m₁ = 1kg and m₂ = 10kg, then click Reset to verify both hit the ground simultaneously.",
+          title: "Force Equilibrium (2D Vectors)", formula: "ΣF⃗ = m a⃗", secondaryFormula: `R = ${balance.resultant.magnitude.toFixed(2)} N · θ = ${balance.resultant.angleDegrees.toFixed(1)}°`,
+          symbols: [{ symbol: "F", meaning: "Force magnitude (N)" }, { symbol: "θ", meaning: "Force angle (degrees)" }],
+          desc: "Resolve three coplanar forces and apply the equilibrant to cancel their net force.",
+          metrics: [{ label: "ΣFx / ΣFy", value: `${balance.sumFx.toFixed(2)} / ${balance.sumFy.toFixed(2)} N`, color: "text-amber-400" }, { label: "Status", value: balance.isBalanced ? "EQUILIBRIUM" : "UNBALANCED", color: balance.isBalanced ? "text-emerald-400" : "text-rose-400" }],
+          challenge: "Adjust the force magnitudes and directions, then apply the equilibrant to lock the body.",
         };
       }
       case "circular": {
@@ -250,8 +249,9 @@ export default function MechanicsLab() {
         };
       }
       case "cradle":
+      case "collision2d":
         return {
-          title: "Conservation of Linear Momentum",
+          title: experiment === "collision2d" ? "2D Momentum Collision" : "Conservation of Linear Momentum",
           formula: "m₁v₁ + m₂v₂ = m₁v₁' + m₂v₂'",
           secondaryFormula: "e = v_rel' / v_rel",
           symbols: [
@@ -262,6 +262,7 @@ export default function MechanicsLab() {
           desc: "Demonstrates elastic collisions where both total momentum and kinetic energy transfer through intermediate spheres.",
           metrics: [
             { label: "Restitution Coeff (e)", value: `${restitution.toFixed(2)}`, color: "text-cyan-400" },
+            ...(experiment === "collision2d" ? [{ label: "Collision Energy Loss", value: `${collisionEnergyLoss(mass1, mass2, velocity1, velocity2, restitution).toFixed(2)} J`, color: "text-violet-400" }] : []),
             { label: "Collision Type", value: restitution > 0.85 ? "Near-Elastic" : "Inelastic", color: "text-amber-400" },
           ],
           challenge: "Lower Elasticity to 30% to observe kinetic energy dissipation into heat and sound.",
@@ -322,9 +323,37 @@ export default function MechanicsLab() {
       options: { width, height, wireframes: false, background: "transparent" },
     });
 
-    if (experiment === "inclineSpring" || experiment === "pendulumCollision" || experiment === "inclinedAtwood") {
+    if (experiment === "freefall") {
       engine.gravity.y = 0;
-      const rampAngle = inclineAngle * Math.PI / 180;
+      const center = { x: width / 2, y: height / 2 };
+      const body = Bodies.rectangle(center.x, center.y, 46, 46, { isStatic: true, render: { fillStyle: "transparent" } });
+      let lastReset = -1; let offset = { x: 0, y: 0 }; let velocity = { x: 0, y: 0 };
+      let sceneForces = forces; let telemetry = forceEquilibrium(sceneForces);
+      Events.on(engine, "beforeUpdate", () => {
+        telemetry = forceEquilibrium(sceneForces);
+        if (!telemetry.isBalanced) {
+          const dt = 1 / 60; velocity.x += telemetry.sumFx / 5 * dt; velocity.y += telemetry.sumFy / 5 * dt;
+          offset.x = Math.max(-width * .28, Math.min(width * .28, offset.x + velocity.x * dt * 35));
+          offset.y = Math.max(-height * .25, Math.min(height * .25, offset.y - velocity.y * dt * 35));
+          Body.setPosition(body, { x: center.x + offset.x, y: center.y + offset.y });
+        } else velocity = { x: 0, y: 0 };
+      });
+      Events.on(render, "afterRender", () => {
+        const ctx = render.context; const x = body.position.x, y = body.position.y;
+        sceneForces.forEach((force, i) => { const a = force.angleDegrees * Math.PI / 180; drawVectorArrow(ctx, x, y, Math.cos(a) * force.magnitude * 4, -Math.sin(a) * force.magnitude * 4, ["#38BDF8", "#F59E0B", "#A78BFA"][i], `F${i + 1}`); });
+        if (!telemetry.isBalanced) { ctx.save(); ctx.setLineDash([7, 5]); drawVectorArrow(ctx, x, y, telemetry.sumFx * 4, -telemetry.sumFy * 4, "#FB7185", "R"); ctx.restore(); }
+        drawStyledBox(ctx, x, y, 46, 46, 0, telemetry.isBalanced ? "emerald" : "amber", "m");
+        ctx.fillStyle = telemetry.isBalanced ? "#34D399" : "#FB7185"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.fillText(telemetry.isBalanced ? "EQUILIBRIUM" : "UNBALANCED", width / 2, 28);
+        drawScientificGridBehind(ctx, width, height);
+      });
+      Composite.add(engine.world, body);
+      updateScene = parameters => {
+        sceneForces = parameters.forces ?? sceneForces; telemetry = forceEquilibrium(sceneForces);
+        if (parameters.resetKey !== lastReset || telemetry.isBalanced) { lastReset = parameters.resetKey; offset = { x: 0, y: 0 }; velocity = { x: 0, y: 0 }; Body.setPosition(body, center); }
+      };
+    } else if (experiment === "inclineSpring" || experiment === "pendulumCollision" || experiment === "inclinedAtwood") {
+      engine.gravity.y = 0;
+      const rampAngle = (experiment === "inclinedAtwood" ? -1 : 1) * inclineAngle * Math.PI / 180;
       const rampLength = Math.min(width * 0.74, 300);
       const rampCenter = { x: width / 2, y: height * 0.62 };
       let rampStart = { x: rampCenter.x - Math.cos(rampAngle) * rampLength / 2, y: rampCenter.y - Math.sin(rampAngle) * rampLength / 2 };
@@ -334,7 +363,7 @@ export default function MechanicsLab() {
       const pivot = { x: width * 0.34, y: height * 0.17 };
       const bob = Bodies.circle(pivot.x, pivot.y + lengthOrRadius, 20, { isStatic: true, render: { fillStyle: "transparent" } });
       let trackY = pivot.y + lengthOrRadius + 15;
-      const pulley = { x: rampStart.x, y: rampStart.y - 38 };
+      const pulley = { x: rampCenter.x + Math.cos(inclineAngle * Math.PI / 180) * rampLength / 2, y: rampCenter.y - Math.sin(inclineAngle * Math.PI / 180) * rampLength / 2 - 12 };
       const samples: Record<string, number | string | null>[] = samplesRef.current;
       const normalizedActiveBody = experiment === "inclineSpring" ? "Block" : experiment === "pendulumCollision" ? (activeBody === "Block" ? "Block" : "Bob") : (activeBody === "Hanging mass" ? "Hanging mass" : "Incline mass");
       let sceneParameters: MechanicsParameters = { gravity, restitution, resetKey, launchAngle, launchPower, targetDistance, mass1, mass2, frictionCoeff, appliedForce, lengthOrRadius, angularSpeed, inclineAngle, springK, releaseAngle, showFbd, activeBody: normalizedActiveBody };
@@ -411,8 +440,8 @@ export default function MechanicsLab() {
         const theta = sceneParameters.inclineAngle * Math.PI / 180;
         const stepped = stepInclinedAtwood(atwoodState, { inclineMass: sceneParameters.mass1, hangingMass: sceneParameters.mass2, angleRadians: theta, gravity: g, muStatic: sceneParameters.frictionCoeff * 1.2, muKinetic: sceneParameters.frictionCoeff, dt });
         atwoodState = stepped.state;
-        const tangent = { x: Math.cos(theta), y: Math.sin(theta) };
-        const blockStart = { x: rampStart.x + tangent.x * Math.min(1.5, rampLength / 200), y: rampStart.y + tangent.y * Math.min(1.5, rampLength / 200) };
+        const tangent = { x: -Math.cos(theta), y: Math.sin(theta) };
+        const blockStart = { x: pulley.x + tangent.x * Math.min(1.5, rampLength / 200), y: pulley.y + 12 + tangent.y * Math.min(1.5, rampLength / 200) };
         const blockOrigin = { x: blockStart.x - tangent.x * atwoodState.position * 100, y: blockStart.y - tangent.y * atwoodState.position * 100 };
         const hangOrigin = { x: pulley.x, y: pulley.y + 35 + atwoodState.position * 100 };
         renderBody(block, blockOrigin, { x: -tangent.x * atwoodState.velocity, y: -tangent.y * atwoodState.velocity });
@@ -458,10 +487,10 @@ export default function MechanicsLab() {
         const selectedBody = experiment === "inclineSpring" ? "Block" : experiment === "pendulumCollision" ? (parameters.activeBody === "Block" ? "Block" : "Bob") : (parameters.activeBody === "Hanging mass" ? "Hanging mass" : "Incline mass");
         sceneParameters = { ...parameters, activeBody: selectedBody };
         if (parameters.resetKey !== previousReset) { previousReset = parameters.resetKey; resetRun(); }
-        track.angle = parameters.inclineAngle * Math.PI / 180;
+        track.angle = (experiment === "inclinedAtwood" ? -1 : 1) * parameters.inclineAngle * Math.PI / 180;
         const theta = parameters.inclineAngle * Math.PI / 180;
-        rampStart = { x: rampCenter.x - Math.cos(theta) * rampLength / 2, y: rampCenter.y - Math.sin(theta) * rampLength / 2 };
-        pulley.x = rampStart.x; pulley.y = rampStart.y - 38;
+        rampStart = { x: rampCenter.x - Math.cos(theta) * rampLength / 2, y: rampCenter.y + (experiment === "inclinedAtwood" ? 1 : -1) * Math.sin(theta) * rampLength / 2 };
+        pulley.x = rampCenter.x + Math.cos(theta) * rampLength / 2; pulley.y = rampCenter.y - Math.sin(theta) * rampLength / 2 - 12;
         trackY = pivot.y + parameters.lengthOrRadius + 15;
       };
     } else if (experiment === "atwood") {
@@ -737,65 +766,6 @@ export default function MechanicsLab() {
         engine.gravity.y = parameters.gravity;
         trail.length = 0;
       };
-    } else if (experiment === "freefall") {
-      const ground = Bodies.rectangle(width / 2, height - 18, width, 36, { isStatic: true, render: { fillStyle: "transparent" } });
-      const lightBall = Bodies.circle(width / 2 - 70, 65, 16, {
-        mass: mass1,
-        restitution: 0.6,
-        frictionAir: 0,
-        render: { fillStyle: "transparent" },
-      });
-      const heavyBall = Bodies.circle(width / 2 + 70, 65, 28, {
-        mass: mass2 * 3,
-        restitution: 0.6,
-        frictionAir: 0,
-        render: { fillStyle: "transparent" },
-      });
-      let currentM1 = mass1;
-      let currentM2 = mass2;
-      const trail1: { x: number; y: number }[] = [];
-      const trail2: { x: number; y: number }[] = [];
-
-      Events.on(engine, "afterUpdate", () => {
-        trail1.push({ x: lightBall.position.x, y: lightBall.position.y });
-        trail2.push({ x: heavyBall.position.x, y: heavyBall.position.y });
-        if (trail1.length > 25) trail1.shift();
-        if (trail2.length > 25) trail2.shift();
-      });
-
-      Events.on(render, "afterRender", () => {
-        const ctx = render.context;
-        drawStyledGround(ctx, width, height - 36, height);
-        drawTrajectoryTrail(ctx, trail1, "#38BDF8");
-        drawTrajectoryTrail(ctx, trail2, "#F59E0B");
-        drawStyledCircle(ctx, lightBall.position.x, lightBall.position.y, 16, "cyan", `${currentM1}kg`);
-        drawStyledCircle(ctx, heavyBall.position.x, heavyBall.position.y, 28, "amber", `${currentM2}kg`);
-
-        if (lightBall.speed > 0.4) {
-          drawVectorArrow(ctx, lightBall.position.x - 24, lightBall.position.y, 0, lightBall.velocity.y * 2.5, "#38BDF8", "v₁");
-        }
-        if (heavyBall.speed > 0.4) {
-          drawVectorArrow(ctx, heavyBall.position.x + 36, heavyBall.position.y, 0, heavyBall.velocity.y * 2.5, "#F59E0B", "v₂");
-        }
-        drawScientificGridBehind(ctx, width, height);
-      });
-
-      Composite.add(engine.world, [ground, lightBall, heavyBall]);
-      updateScene = (parameters) => {
-        engine.gravity.y = parameters.gravity;
-        currentM1 = parameters.mass1;
-        currentM2 = parameters.mass2;
-        Body.setMass(lightBall, parameters.mass1);
-        Body.setMass(heavyBall, parameters.mass2 * 3);
-        for (const ball of [lightBall, heavyBall]) {
-          Body.setVelocity(ball, { x: 0, y: 0 });
-          Body.setAngularVelocity(ball, 0);
-        }
-        Body.setPosition(lightBall, { x: width / 2 - 70, y: 65 });
-        Body.setPosition(heavyBall, { x: width / 2 + 70, y: 65 });
-        trail1.length = 0;
-        trail2.length = 0;
-      };
     } else if (experiment === "circular") {
       engine.gravity.y = 0;
       const cx = width / 2;
@@ -913,6 +883,29 @@ export default function MechanicsLab() {
         Body.setAngularVelocity(block, 0);
         engine.gravity.y = parameters.gravity;
       };
+    } else if (experiment === "collision2d") {
+      engine.gravity.y = 0;
+      const y = height * .55;
+      const first = Bodies.circle(width * .28, y, 26, { restitution, friction: 0, frictionAir: 0, render: { fillStyle: "transparent" } });
+      const second = Bodies.circle(width * .72, y, 34, { restitution, friction: 0, frictionAir: 0, render: { fillStyle: "transparent" } });
+      const resetCollision = (p: MechanicsParameters) => {
+        Body.setMass(first, p.mass1); Body.setMass(second, p.mass2); first.restitution = second.restitution = p.restitution;
+        Body.setPosition(first, { x: width * .28, y }); Body.setPosition(second, { x: width * .72, y });
+        Body.setVelocity(first, { x: (p.velocity1 ?? 5) * 2.2, y: 0 }); Body.setVelocity(second, { x: (p.velocity2 ?? -2) * 2.2, y: 0 });
+      };
+      Events.on(render, "afterRender", () => {
+        const ctx = render.context; ctx.strokeStyle = "#475569"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(20, y + 40); ctx.lineTo(width - 20, y + 40); ctx.stroke();
+        drawStyledCircle(ctx, first.position.x, first.position.y, 26, "amber", `${mass1}kg`); drawStyledCircle(ctx, second.position.x, second.position.y, 34, "cyan", `${mass2}kg`);
+        drawVectorArrow(ctx, first.position.x, first.position.y - 34, first.velocity.x * 3, 0, "#FBBF24", "v1"); drawVectorArrow(ctx, second.position.x, second.position.y - 42, second.velocity.x * 3, 0, "#67E8F9", "v2"); drawScientificGridBehind(ctx, width, height);
+      });
+      Composite.add(engine.world, [first, second]);
+      let previousReset = -1; let previousConfig = "";
+      updateScene = parameters => {
+        const config = `${parameters.mass1},${parameters.mass2},${parameters.velocity1},${parameters.velocity2}`;
+        if (parameters.resetKey !== previousReset || config !== previousConfig) { previousReset = parameters.resetKey; previousConfig = config; resetCollision(parameters); }
+        first.restitution = second.restitution = parameters.restitution;
+      };
+      resetCollision({ mass1, mass2, restitution, velocity1, velocity2 } as MechanicsParameters);
     } else if (experiment === "cradle") {
       const r = isMobile ? 20 : 25;
       const startX = width / 2 - r * 4;
@@ -1073,8 +1066,11 @@ export default function MechanicsLab() {
       releaseAngle,
       showFbd,
       activeBody,
+      forces,
+      velocity1,
+      velocity2,
     });
-  }, [gravity, restitution, resetKey, launchAngle, launchPower, targetDistance, mass1, mass2, frictionCoeff, appliedForce, lengthOrRadius, angularSpeed, inclineAngle, springK, releaseAngle, showFbd, activeBody]);
+  }, [gravity, restitution, resetKey, launchAngle, launchPower, targetDistance, mass1, mass2, frictionCoeff, appliedForce, lengthOrRadius, angularSpeed, inclineAngle, springK, releaseAngle, showFbd, activeBody, forces, velocity1, velocity2]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
@@ -1094,7 +1090,7 @@ export default function MechanicsLab() {
             { id: "atwood", label: "Pulley (Atwood)" },
             { id: "projectile", label: "Projectile Motion" },
             { id: "pendulum", label: "Simple Pendulum" },
-            { id: "freefall", label: "Free Fall (Galileo)" },
+            { id: "freefall", label: "Force Equilibrium" },
             { id: "circular", label: "Circular Motion" },
             { id: "friction", label: "Newton & Friction" },
             { id: "cradle", label: "Momentum Cradle" },
@@ -1102,6 +1098,7 @@ export default function MechanicsLab() {
             { id: "inclineSpring", label: "Incline + Spring" },
             { id: "pendulumCollision", label: "Pendulum Collision" },
             { id: "inclinedAtwood", label: "Inclined Atwood" },
+            { id: "collision2d", label: "2D Elastic/Inelastic Collision" },
           ].map((item) => (
             <button
               key={item.id}
@@ -1130,6 +1127,21 @@ export default function MechanicsLab() {
             accent="amber"
           />
         )}
+
+        {experiment === "freefall" && <section className="space-y-2 rounded-xl border border-slate-800 bg-[#0B0F19] p-3">
+          <div className="flex items-center justify-between"><span className="text-xs font-bold text-white">Three applied forces</span><span className={`rounded-full px-2 py-1 text-[9px] font-bold ${equilibrium.isBalanced ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}`}>{equilibrium.isBalanced ? "EQUILIBRIUM" : "UNBALANCED"}</span></div>
+          {forces.map((force, index) => <div key={index} className="grid grid-cols-[32px_1fr_1fr] items-center gap-2 text-[10px] text-slate-300"><b>F{index + 1}</b><label>N <input aria-label={`F${index + 1} magnitude (N)`} type="number" min="0" max="30" step="0.5" value={force.magnitude} onChange={event => setForces(current => current.map((item, i) => i === index ? { ...item, magnitude: Math.max(0, Number(event.target.value)) } : item))} className="w-full rounded bg-slate-900 p-1" /></label><label>° <input aria-label={`F${index + 1} angle`} type="number" min="0" max="360" value={force.angleDegrees} onChange={event => setForces(current => current.map((item, i) => i === index ? { ...item, angleDegrees: Math.max(0, Math.min(360, Number(event.target.value))) } : item))} className="w-full rounded bg-slate-900 p-1" /></label></div>)}
+          <div className="text-[10px] text-slate-400">ΣFx {equilibrium.sumFx.toFixed(2)} N · ΣFy {equilibrium.sumFy.toFixed(2)} N</div>
+          <button type="button" onClick={() => { const balance = forceEquilibrium(forces.slice(0, 2)).equilibrant; setForces(current => current.map((force, i) => i === 2 ? { magnitude: balance.magnitude, angleDegrees: balance.angleDegrees } : force)); }} className="w-full rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200">Apply Equilibrant (Auto-Balance)</button>
+        </section>}
+
+        {experiment === "collision2d" && <>
+          <LabSlider label="Mass 1 (m1)" valueDisplay={`${mass1} kg`} min={1} max={10} step={1} value={mass1} onChange={setMass1} accent="amber" />
+          <LabSlider label="Mass 2 (m2)" valueDisplay={`${mass2} kg`} min={1} max={10} step={1} value={mass2} onChange={setMass2} accent="cyan" />
+          <LabSlider label="Initial velocity v1" valueDisplay={`${velocity1} m/s`} min={-10} max={10} step={0.5} value={velocity1} onChange={setVelocity1} accent="amber" />
+          <LabSlider label="Initial velocity v2" valueDisplay={`${velocity2} m/s`} min={-10} max={10} step={0.5} value={velocity2} onChange={setVelocity2} accent="cyan" />
+          <LabSlider label="Restitution (e)" valueDisplay={restitution.toFixed(2)} min={0} max={1} step={0.05} value={restitution} onChange={setRestitution} accent="emerald" />
+        </>}
 
         {experiment === "projectile" && (
           <>
@@ -1176,7 +1188,7 @@ export default function MechanicsLab() {
           </>
         )}
 
-        {(experiment === "atwood" || experiment === "freefall" || experiment === "inclineSpring" || experiment === "pendulumCollision" || experiment === "inclinedAtwood") && (
+        {(experiment === "atwood" || experiment === "inclineSpring" || experiment === "pendulumCollision" || experiment === "inclinedAtwood") && (
           <>
             <LabSlider
               label="Mass 1 (m₁)"

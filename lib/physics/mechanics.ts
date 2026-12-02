@@ -2,6 +2,18 @@ export function realGravity(gravity: number): number {
   return gravity * 9.8;
 }
 
+export function forceEquilibrium(forces: { magnitude: number; angleDegrees: number }[]) {
+  const components = forces.map(({ magnitude, angleDegrees }) => {
+    if (!Number.isFinite(magnitude) || magnitude < 0 || !Number.isFinite(angleDegrees)) throw new RangeError("Forces require finite non-negative magnitudes and finite angles");
+    const angle = angleDegrees * Math.PI / 180;
+    return { x: magnitude * Math.cos(angle), y: magnitude * Math.sin(angle) };
+  });
+  const sumFx = components.reduce((sum, force) => sum + force.x, 0);
+  const sumFy = components.reduce((sum, force) => sum + force.y, 0);
+  const magnitude = Math.hypot(sumFx, sumFy);
+  return { sumFx, sumFy, resultant: { magnitude, angleDegrees: (Math.atan2(sumFy, sumFx) * 180 / Math.PI + 360) % 360 }, equilibrant: { magnitude, angleDegrees: (Math.atan2(-sumFy, -sumFx) * 180 / Math.PI + 360) % 360 }, isBalanced: magnitude < 1e-9, components };
+}
+
 export function projectileTelemetry(gravity: number, angleDegrees: number, power: number) {
   const gReal = realGravity(gravity);
   const v0Real = power * 1.15;
@@ -225,8 +237,8 @@ export function stepInclinedAtwood(state: InclinedAtwoodState, input: { inclineM
   }
   const next = { position, velocity: nextVelocity, thermalLoss, collisionLoss, time: state.time + dt };
   const tension = hangingMass * (gravity - acceleration);
-  const tangentDown = { x: Math.cos(angleRadians), y: Math.sin(angleRadians) };
-  const forces = decomposeForces({ mass: inclineMass, gravity: { x: 0, y: gravity }, normal: { x: Math.sin(angleRadians), y: -Math.cos(angleRadians) }, tangent: tangentDown, velocityAlongTangent: -velocity, contact: normal > 0, muStatic, muKinetic, tension: scaleForce(tangentDown, -tension) });
+  const tangentDown = { x: -Math.cos(angleRadians), y: Math.sin(angleRadians) };
+  const forces = decomposeForces({ mass: inclineMass, gravity: { x: 0, y: gravity }, normal: { x: -Math.sin(angleRadians), y: -Math.cos(angleRadians) }, tangent: tangentDown, velocityAlongTangent: -velocity, contact: normal > 0, muStatic, muKinetic, tension: scaleForce(tangentDown, -tension) });
   return { state: next, forces, acceleration, tension, normal, drive, staticEquilibrium: acceleration === 0 };
 }
 

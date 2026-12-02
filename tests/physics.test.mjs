@@ -6,6 +6,7 @@ import {
   circularTelemetry,
   decomposeForces,
   freeFallTelemetry,
+  forceEquilibrium,
   frictionTelemetry,
   inclineSpringEnergy,
   inclinedAtwoodEnergy,
@@ -156,3 +157,14 @@ test("wave chart samples preserve mode-specific output shapes and values", () =>
   assert.equal(packet.length, 121);
   assert.deepEqual(packet[60], { x: 60, primary: 7.2, secondary: 7.2, resultant: -7.2 });
 });
+
+test('force equilibrium resolves vectors and computes the equilibrant', () => {
+  const result = forceEquilibrium([{ magnitude: 10, angleDegrees: 0 }, { magnitude: 10, angleDegrees: 180 }, { magnitude: 5, angleDegrees: 90 }]);
+  assert.ok(Math.abs(result.sumFx) < 1e-12);
+  assert.ok(Math.abs(result.sumFy - 5) < 1e-12);
+  assert.ok(Math.abs(result.resultant.magnitude - 5) < 1e-12);
+  assert.equal(result.equilibrant.angleDegrees, 270);
+  assert.equal(result.isBalanced, false);
+  assert.equal(forceEquilibrium([{ magnitude: 10, angleDegrees: 0 }, { magnitude: 10, angleDegrees: 180 }]).isBalanced, true);
+});
+

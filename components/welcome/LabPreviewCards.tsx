@@ -25,7 +25,7 @@ const LAB_CARDS: LabCardConfig[] = [
   {
     id: "mechanics",
     title: "Mechanics Lab",
-    tag: "8 Experiments",
+    tag: "12 EXPERIMENTS",
     description:
       "Rigid-body kinematics, projectile trajectories, harmonic pendulums, collisions, and real-time Matter.js physics telemetry.",
     icon: Cpu,

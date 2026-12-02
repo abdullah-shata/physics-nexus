@@ -20,7 +20,7 @@ const CAPABILITIES: CapabilityItem[] = [
     icon: FlaskConical,
   },
   {
-    value: "8",
+    value: "12",
     label: "Mechanics Experiments",
     detail: "Kinematics, collisions & pendulums",
     accent: "text-orange-400",
