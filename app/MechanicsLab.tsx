@@ -91,6 +91,11 @@ type SceneRuntime = {
   update: (parameters: MechanicsParameters) => void;
 };
 
+function parseNumericInput(raw: string) {
+  const normalized = raw.replace(/^(-?)0+(?=\d)/, "$1");
+  return normalized === "" || normalized === "-" ? 0 : Number(normalized);
+}
+
 export default function MechanicsLab() {
   const sceneRef = useRef<HTMLDivElement>(null);
   const sceneRuntimeRef = useRef<SceneRuntime | null>(null);
@@ -1138,7 +1143,7 @@ export default function MechanicsLab() {
 
         {experiment === "freefall" && <section className="space-y-2 rounded-xl border border-slate-800 bg-[#0B0F19] p-3">
           <div className="flex items-center justify-between"><span className="text-xs font-bold text-white">Three applied forces</span><span className={`rounded-full px-2 py-1 text-[9px] font-bold ${equilibrium.isBalanced ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}`}>{equilibrium.isBalanced ? "EQUILIBRIUM" : "UNBALANCED"}</span></div>
-          {forces.map((force, index) => <div key={index} className="grid grid-cols-[32px_1fr_1fr] items-center gap-2 text-[10px] text-slate-300"><b>F{index + 1}</b><label>N <input aria-label={`F${index + 1} magnitude (N)`} type="number" min="0" max="30" step="0.5" value={force.magnitude} onChange={event => setForces(current => current.map((item, i) => i === index ? { ...item, magnitude: Math.max(0, Number(event.target.value)) } : item))} className="w-full rounded bg-slate-900 p-1" /></label><label>° <input aria-label={`F${index + 1} angle`} type="number" min="0" max="360" value={force.angleDegrees} onChange={event => setForces(current => current.map((item, i) => i === index ? { ...item, angleDegrees: Math.max(0, Math.min(360, Number(event.target.value))) } : item))} className="w-full rounded bg-slate-900 p-1" /></label></div>)}
+          {forces.map((force, index) => <div key={index} className="grid grid-cols-[32px_1fr_1fr] items-center gap-2 text-[10px] text-slate-300"><b>F{index + 1}</b><label>N <input aria-label={`F${index + 1} magnitude (N)`} type="number" min="0" max="30" step="0.5" value={force.magnitude} onChange={event => setForces(current => current.map((item, i) => i === index ? { ...item, magnitude: Math.max(0, parseNumericInput(event.target.value)) } : item))} className="w-full rounded bg-slate-900 p-1" /></label><label>° <input aria-label={`F${index + 1} angle`} type="number" min="0" max="360" value={force.angleDegrees} onChange={event => setForces(current => current.map((item, i) => i === index ? { ...item, angleDegrees: Math.max(0, Math.min(360, parseNumericInput(event.target.value))) } : item))} className="w-full rounded bg-slate-900 p-1" /></label></div>)}
           <div className="text-[10px] text-slate-400">ΣFx {equilibrium.sumFx.toFixed(2)} N · ΣFy {equilibrium.sumFy.toFixed(2)} N</div>
           <button type="button" onClick={() => { const balance = forceEquilibrium(forces.slice(0, 2)).equilibrant; setForces(current => current.map((force, i) => i === 2 ? { magnitude: balance.magnitude, angleDegrees: balance.angleDegrees } : force)); }} className="w-full rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200">Apply Equilibrant (Auto-Balance)</button>
         </section>}

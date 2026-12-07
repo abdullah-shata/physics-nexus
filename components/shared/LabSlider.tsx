@@ -71,7 +71,10 @@ export default function LabSlider({
         max={max}
         step={step}
         value={value}
-        onChange={(e) => onChange(e.target.value === "" ? 0 : parseFloat(e.target.value))}
+        onChange={(e) => {
+          const normalized = e.target.value.replace(/^(-?)0+(?=\d)/, "$1");
+          onChange(normalized === "" || normalized === "-" ? 0 : Number(normalized));
+        }}
         className={`w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm font-mono text-white outline-none ${styles.inputClass}`}
       />
       <span className="min-w-fit text-xs text-slate-400">{valueDisplay.replace(/^.*?\s(?=[^\s]+$)/, "")}</span>
