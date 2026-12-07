@@ -5,6 +5,7 @@ import { Waves, Radio, Gauge, Lightbulb, Atom } from "lucide-react";
 import {
   deriveWaveValues,
   generateWaveChartData,
+  quantumEnergyEv,
   type WaveMode,
 } from "../lib/physics/waves";
 import FormulaCard from "../components/shared/FormulaCard";
@@ -12,15 +13,18 @@ import LabSlider from "../components/shared/LabSlider";
 
 export default function WavesLab() {
   const [mode, setMode] = useState<WaveMode>("superposition");
-  const [mediumSpeed, setMediumSpeed] = useState(340);
-  const [freq1, setFreq1] = useState(3);
-  const [amp1, setAmp1] = useState(4);
-  const [freq2, setFreq2] = useState(3);
-  const [amp2, setAmp2] = useState(4);
+  const [mediumSpeed, setMediumSpeed] = useState(0);
+  const [freq1, setFreq1] = useState(0);
+  const [amp1, setAmp1] = useState(0);
+  const [freq2, setFreq2] = useState(0);
+  const [amp2, setAmp2] = useState(0);
   const [phaseDeg, setPhaseDeg] = useState(0);
-  const [harmonic, setHarmonic] = useState(2);
+  const [harmonic, setHarmonic] = useState(0);
   const [quantumView, setQuantumView] = useState(false);
-  const [dispersionFactor, setDispersionFactor] = useState(0.65);
+  const [dispersionFactor, setDispersionFactor] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [waveStep, setWaveStep] = useState(0);
 
   const {
     f1Hz,
@@ -72,6 +76,7 @@ export default function WavesLab() {
       const L = 0.85;
       const lambdaN = (2 * L) / harmonic;
       const freqN = (harmonic * mediumSpeed) / (2 * L);
+      const energy = quantumEnergyEv(harmonic);
       return {
         title: quantumView ? "Schrödinger Potential Well & |ψ|²" : "Quantized String Harmonics",
         formula: quantumView ? "P(x) = |ψₙ(x)|²" : "fₙ = n · (v / 2L)",
@@ -91,13 +96,13 @@ export default function WavesLab() {
               { symbol: "λₙ", meaning: "Mode wavelength (m)" },
             ],
         desc: quantumView
-          ? "Maps classical standing wave modes to quantized quantum eigenstates inside a 1D infinite potential well (L = 0.85 m)."
+          ? "Quantum energy levels use a 1 nm infinite well with an electron. Standing-wave plots are a mathematical analogy to spatial eigenstates, not a classical string speed or frequency."
           : "Resonance modes on a fixed-end boundary of length L = 0.85 m demonstrating quantized wavelengths and node spacing.",
-        m1Label: `Mode (n=${harmonic}) Wavelength λₙ`,
-        m1Val: `${lambdaN.toFixed(2)} m`,
-        m2Label: `Harmonic Frequency (fₙ)`,
-        m2Val: `${freqN.toFixed(0)} Hz`,
-        challenge:
+        m1Label: quantumView ? `Energy ratio E${harmonic}/E1` : `Mode (n=${harmonic}) Wavelength λₙ`,
+        m1Val: quantumView ? `${harmonic * harmonic}` : `${lambdaN.toFixed(2)} m`,
+        m2Label: quantumView ? `Energy E${harmonic} (1 nm well)` : `Harmonic Frequency (fₙ)`,
+        m2Val: quantumView ? `${energy.toPrecision(4)} eV` : `${freqN.toFixed(0)} Hz`,
+        challenge: quantumView ? "Quantum mode compares probability density and quantized energy. The standing-wave comparison is a mathematical analogy." :
           "Toggle Quantum Analog (|ψ|²) to observe how probability density peaks at antinodes and vanishes at nodes.",
       };
     }
@@ -157,6 +162,14 @@ export default function WavesLab() {
           ))}
         </div>
 
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-800 pb-3">
+          <button type="button" disabled={mode === "standing" ? harmonic < 1 : mediumSpeed <= 0 || freq1 <= 0 || amp1 <= 0} onClick={() => setRunning(value => !value)} className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">{running ? "Pause" : "▶ Play"}</button>
+          <button type="button" onClick={() => setWaveStep(value => value + 1)} className="rounded-lg bg-slate-800 px-3 py-2 text-xs text-white">Step</button>
+          <button type="button" onClick={() => { setRunning(false); setWaveStep(0); }} className="rounded-lg bg-slate-800 px-3 py-2 text-xs text-white">Reset</button>
+          {[0.5, 1, 2].map(value => <button key={value} type="button" onClick={() => setSpeed(value)} className={`rounded px-2 py-1 text-[10px] ${speed === value ? "bg-cyan-500 text-slate-950" : "bg-slate-800 text-slate-300"}`}>{value}x</button>)}
+          <span className="text-[10px] text-slate-500">{running ? `Running · step ${waveStep}` : "Idle until Play"}</span>
+        </div>
+
         <div>
           <div className="flex justify-between text-xs mb-1">
             <span className="text-slate-400">Medium Velocity (v)</span>
@@ -198,6 +211,7 @@ export default function WavesLab() {
                 value={freq1}
                 onChange={setFreq1}
                 accent="cyan"
+                validationMessage="Frequency must be greater than 0"
               />
               <LabSlider
                 label="Amplitude (A₁)"
@@ -208,6 +222,7 @@ export default function WavesLab() {
                 value={amp1}
                 onChange={setAmp1}
                 accent="cyan"
+                validationMessage="Amplitude must be greater than 0"
               />
             </div>
 
@@ -224,6 +239,7 @@ export default function WavesLab() {
                 value={freq2}
                 onChange={setFreq2}
                 accent="amber"
+                validationMessage="Frequency must be greater than 0"
               />
               <LabSlider
                 label="Amplitude (A₂)"
@@ -234,6 +250,7 @@ export default function WavesLab() {
                 value={amp2}
                 onChange={setAmp2}
                 accent="amber"
+                validationMessage="Amplitude must be greater than 0"
               />
               <LabSlider
                 label="Phase Shift (Δφ)"
@@ -260,6 +277,7 @@ export default function WavesLab() {
               value={harmonic}
               onChange={setHarmonic}
               accent="cyan"
+              validationMessage="Harmonic mode must be greater than 0"
             />
 
             <LabSlider
@@ -330,6 +348,7 @@ export default function WavesLab() {
             </div>
           </div>
         )}
+        {(mode === "superposition" || mode === "packet") && <p className="rounded-lg border border-slate-800 bg-[#0B0F19] p-2 text-[10px] leading-relaxed text-slate-400">In Sound and Water modes, the transverse sine plot is a graphical representation of longitudinal pressure/displacement oscillations.</p>}
       </div>
 
       <div className="lg:col-span-3 flex flex-col gap-4">

@@ -21,7 +21,9 @@ import {
 import {
   deriveWaveValues,
   generateWaveChartData,
+  quantumEnergyEv,
 } from "../lib/physics/waves.ts";
+import { formatSI, ohmsLawCurrent, solveParallelCircuit } from "../lib/physics/circuits.ts";
 
 test("mechanics telemetry retains current default values and display rounding", () => {
   assert.deepEqual(atwoodTelemetry(3, 6, 1), {
@@ -153,9 +155,27 @@ test("wave chart samples preserve mode-specific output shapes and values", () =>
   assert.equal(superposition.length, 101);
   assert.deepEqual(superposition[0], { x: 0, primary: 0, secondary: 0, resultant: 0 });
   assert.deepEqual(standing[25], { x: 25, primary: 6.4, secondary: -6.4, resultant: 0 });
-  assert.deepEqual(quantum[25], { x: 25, primary: 8, secondary: 0, resultant: 5.6 });
+  assert.deepEqual(quantum[25], { x: 25, primary: 2, secondary: 0, resultant: 1 });
+  assert.deepEqual(quantum[75], { x: 75, primary: 2, secondary: 0, resultant: -1 });
+  assert.equal(quantum[0].primary, 0);
+  assert.equal(quantum[50].primary, 0);
+  assert.equal(quantum[100].primary, 0);
+  assert.ok(quantum.every(point => point.primary >= 0));
+  assert.ok(Math.abs(quantumEnergyEv(2) / quantumEnergyEv(1) - 4) < 1e-12);
   assert.equal(packet.length, 121);
   assert.deepEqual(packet[60], { x: 60, primary: 7.2, secondary: 7.2, resultant: -7.2 });
+});
+
+test("circuit Ohm law and parallel branches solve current and format SI units", () => {
+  assert.equal(ohmsLawCurrent(5, 100), 0.05);
+  const solution = solveParallelCircuit(10, [100, 1000]);
+  assert.deepEqual(solution.branchCurrentsA, [0.1, 0.01]);
+  assert.equal(solution.totalCurrentA, 0.11);
+  assert.ok(Math.abs(solution.totalResistanceOhm - 90.9090909091) < 1e-8);
+  assert.equal(solution.powerW, 1.1);
+  assert.equal(formatSI(0.05, "A"), "50 mA");
+  assert.equal(formatSI(1000, "Ω"), "1 kΩ");
+  assert.throws(() => ohmsLawCurrent(5, 0));
 });
 
 test('force equilibrium resolves vectors and computes the equilibrant', () => {

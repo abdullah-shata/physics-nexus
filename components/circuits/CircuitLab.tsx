@@ -47,11 +47,7 @@ export default function CircuitLab() {
 
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[260px_minmax(0,1fr)_240px]">
         <CircuitTheoryCard preset={preset} />
-        <CircuitSimulatorFrame
-          key={selection.selectedPresetId}
-          title={preset.title}
-          url={preset.url}
-        />
+        <CircuitSimulatorFrame key={preset.id} title={preset.title} presetId={preset.id} />
         <CircuitGuidePanel
           preset={preset}
           stepIndex={selection.guideStepIndex}

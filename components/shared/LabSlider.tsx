@@ -13,6 +13,7 @@ type LabSliderProps = {
   value: number;
   onChange: (value: number) => void;
   accent?: SliderAccent;
+  validationMessage?: string;
 };
 
 const SLIDER_ACCENTS: Record<
@@ -21,19 +22,19 @@ const SLIDER_ACCENTS: Record<
 > = {
   cyan: {
     badge: "text-cyan-300 border-cyan-500/25",
-    inputClass: "accent-cyan-400",
+    inputClass: "focus:border-cyan-500",
   },
   emerald: {
     badge: "text-emerald-300 border-emerald-500/25",
-    inputClass: "accent-emerald-400",
+    inputClass: "focus:border-emerald-500",
   },
   amber: {
     badge: "text-amber-300 border-amber-500/25",
-    inputClass: "accent-amber-400",
+    inputClass: "focus:border-amber-500",
   },
   purple: {
     badge: "text-purple-300 border-purple-500/25",
-    inputClass: "accent-purple-400",
+    inputClass: "focus:border-purple-500",
   },
 };
 
@@ -46,6 +47,7 @@ export default function LabSlider({
   value,
   onChange,
   accent = "cyan",
+  validationMessage,
 }: LabSliderProps) {
   const styles = SLIDER_ACCENTS[accent];
 
@@ -61,15 +63,19 @@ export default function LabSlider({
           {valueDisplay}
         </span>
       </div>
+      {validationMessage && value <= 0 && <p className="text-[10px] text-rose-400">{validationMessage}</p>}
+      <div className="flex items-center gap-2">
       <input
-        type="range"
+        type="number"
         min={min}
         max={max}
         step={step}
         value={value}
-        onChange={(e) => onChange(parseFloat(e.target.value))}
-        className={`nexus-slider w-full cursor-pointer ${styles.inputClass}`}
+        onChange={(e) => onChange(e.target.value === "" ? 0 : parseFloat(e.target.value))}
+        className={`w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm font-mono text-white outline-none ${styles.inputClass}`}
       />
+      <span className="min-w-fit text-xs text-slate-400">{valueDisplay.replace(/^.*?\s(?=[^\s]+$)/, "")}</span>
+      </div>
     </div>
   );
 }

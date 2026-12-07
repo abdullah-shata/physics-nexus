@@ -94,34 +94,39 @@ type SceneRuntime = {
 export default function MechanicsLab() {
   const sceneRef = useRef<HTMLDivElement>(null);
   const sceneRuntimeRef = useRef<SceneRuntime | null>(null);
+  const runnerRef = useRef<Matter.Runner | null>(null);
+  const engineRef = useRef<Matter.Engine | null>(null);
   const [experiment, setExperiment] = useState<ExperimentType>("atwood");
-  const [gravity, setGravity] = useState(1);
-  const [restitution, setRestitution] = useState(0.9);
+  const [gravity, setGravity] = useState(0);
+  const [restitution, setRestitution] = useState(0);
   const [resetKey, setResetKey] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [speed, setSpeed] = useState(1);
 
-  const [launchAngle, setLaunchAngle] = useState(45);
-  const [launchPower, setLaunchPower] = useState(20);
-  const [targetDistance, setTargetDistance] = useState(40);
+  const [launchAngle, setLaunchAngle] = useState(0);
+  const [launchPower, setLaunchPower] = useState(0);
+  const [targetDistance, setTargetDistance] = useState(0);
 
-  const [mass1, setMass1] = useState(3);
-  const [mass2, setMass2] = useState(6);
+  const [mass1, setMass1] = useState(0);
+  const [mass2, setMass2] = useState(0);
 
-  const [frictionCoeff, setFrictionCoeff] = useState(0.3);
-  const [appliedForce, setAppliedForce] = useState(30);
+  const [frictionCoeff, setFrictionCoeff] = useState(0);
+  const [appliedForce, setAppliedForce] = useState(0);
 
-  const [lengthOrRadius, setLengthOrRadius] = useState(180);
-  const [angularSpeed, setAngularSpeed] = useState(0.05);
-  const [inclineAngle, setInclineAngle] = useState(25);
-  const [springK, setSpringK] = useState(80);
-  const [releaseAngle, setReleaseAngle] = useState(38);
-  const [forces, setForces] = useState([{ magnitude: 10, angleDegrees: 0 }, { magnitude: 8, angleDegrees: 135 }, { magnitude: 6, angleDegrees: 240 }]);
-  const [velocity1, setVelocity1] = useState(5);
-  const [velocity2, setVelocity2] = useState(-2);
+  const [lengthOrRadius, setLengthOrRadius] = useState(0);
+  const [angularSpeed, setAngularSpeed] = useState(0);
+  const [inclineAngle, setInclineAngle] = useState(0);
+  const [springK, setSpringK] = useState(0);
+  const [releaseAngle, setReleaseAngle] = useState(0);
+  const [forces, setForces] = useState([{ magnitude: 0, angleDegrees: 0 }, { magnitude: 0, angleDegrees: 0 }, { magnitude: 0, angleDegrees: 0 }]);
+  const [velocity1, setVelocity1] = useState(0);
+  const [velocity2, setVelocity2] = useState(0);
   const equilibrium = forceEquilibrium(forces);
   const [showFbd, setShowFbd] = useState(false);
   const [activeBody, setActiveBody] = useState("Block");
   const [compoundSnapshot, setCompoundSnapshot] = useState<CompoundSnapshot | null>(null);
   const [sampleCount, setSampleCount] = useState(0);
+  const experimentValid = experiment === "atwood" || experiment === "inclinedAtwood" ? mass1 > 0 && mass2 > 0 && gravity > 0 : experiment === "projectile" ? launchPower > 0 && gravity > 0 : experiment === "pendulum" || experiment === "pendulumCollision" ? lengthOrRadius > 0 && gravity > 0 : experiment === "circular" ? lengthOrRadius > 0 && angularSpeed > 0 : experiment === "inclineSpring" ? mass1 > 0 && springK > 0 : true;
   const samplesRef = useRef<Record<string, number | string | null>[]>([]);
 
   const gReal = realGravity(gravity);
@@ -310,6 +315,7 @@ export default function MechanicsLab() {
 
     const { Engine, Render, Runner, Bodies, Composite, Constraint, Mouse, MouseConstraint, Body, Events } = Matter;
     const engine = Engine.create();
+    engineRef.current = engine;
     engine.gravity.y = gravity;
     let updateScene: ((parameters: MechanicsParameters) => void) | null = null;
 
@@ -1031,10 +1037,12 @@ export default function MechanicsLab() {
 
     Render.run(render);
     const runner = Runner.create();
-    Runner.run(runner, engine);
+    runnerRef.current = runner;
 
     return () => {
       sceneRuntimeRef.current = null;
+      runnerRef.current = null;
+      engineRef.current = null;
       Render.stop(render);
       Runner.stop(runner);
       Composite.clear(engine.world, false);
@@ -1103,7 +1111,7 @@ export default function MechanicsLab() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setExperiment(item.id as ExperimentType)}
+          onClick={() => { setRunning(false); runnerRef.current && Matter.Runner.stop(runnerRef.current); setExperiment(item.id as ExperimentType); }}
               className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
                 experiment === item.id
                   ? "bg-amber-500/15 border-amber-500/70 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.15)]"
@@ -1136,8 +1144,8 @@ export default function MechanicsLab() {
         </section>}
 
         {experiment === "collision2d" && <>
-          <LabSlider label="Mass 1 (m1)" valueDisplay={`${mass1} kg`} min={1} max={10} step={1} value={mass1} onChange={setMass1} accent="amber" />
-          <LabSlider label="Mass 2 (m2)" valueDisplay={`${mass2} kg`} min={1} max={10} step={1} value={mass2} onChange={setMass2} accent="cyan" />
+          <LabSlider label="Mass 1 (m1)" valueDisplay={`${mass1} kg`} min={1} max={10} step={1} value={mass1} onChange={setMass1} accent="amber" validationMessage="Mass must be greater than 0" />
+          <LabSlider label="Mass 2 (m2)" valueDisplay={`${mass2} kg`} min={1} max={10} step={1} value={mass2} onChange={setMass2} accent="cyan" validationMessage="Mass must be greater than 0" />
           <LabSlider label="Initial velocity v1" valueDisplay={`${velocity1} m/s`} min={-10} max={10} step={0.5} value={velocity1} onChange={setVelocity1} accent="amber" />
           <LabSlider label="Initial velocity v2" valueDisplay={`${velocity2} m/s`} min={-10} max={10} step={0.5} value={velocity2} onChange={setVelocity2} accent="cyan" />
           <LabSlider label="Restitution (e)" valueDisplay={restitution.toFixed(2)} min={0} max={1} step={0.05} value={restitution} onChange={setRestitution} accent="emerald" />
@@ -1168,6 +1176,7 @@ export default function MechanicsLab() {
               value={launchAngle}
               onChange={setLaunchAngle}
               accent="cyan"
+              validationMessage="Mass must be greater than 0"
             />
             <LabSlider
               label="Initial Velocity (v₀)"
@@ -1209,6 +1218,7 @@ export default function MechanicsLab() {
               value={mass2}
               onChange={setMass2}
               accent="amber"
+              validationMessage="Mass must be greater than 0"
             />
           </>
         )}
@@ -1289,13 +1299,13 @@ export default function MechanicsLab() {
           </select></label>
         </>}
 
-        <button
-          type="button"
-          onClick={() => setResetKey((k) => k + 1)}
-          className="mt-auto flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 py-2.5 px-4 rounded-xl text-xs font-bold shadow-[0_0_20px_rgba(16,185,129,0.25)] transition cursor-pointer"
-        >
-          <Play className="w-4 h-4" /> Launch / Reset Experiment
-        </button>
+        {!experimentValid && <p className="text-[11px] text-rose-400">Enter positive values for the required mass, length, speed, or gravity fields before starting.</p>}
+        <div className="mt-auto flex flex-wrap gap-1.5">
+          <button type="button" disabled={!experimentValid} onClick={() => { if (!running) { setResetKey(k => k + 1); if (engineRef.current) engineRef.current.timing.timeScale = speed; if (runnerRef.current && engineRef.current) Matter.Runner.run(runnerRef.current, engineRef.current); setRunning(true); } else { if (runnerRef.current) Matter.Runner.stop(runnerRef.current); setRunning(false); } }} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-3 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-40"><Play className="h-4 w-4" />{running ? "Pause" : "Play / Launch"}</button>
+          <button type="button" onClick={() => { if (engineRef.current) Matter.Engine.update(engineRef.current, 1000/60); }} className="rounded-lg bg-slate-800 px-3 py-2 text-xs text-white">Step</button>
+          <button type="button" onClick={() => { if (runnerRef.current) Matter.Runner.stop(runnerRef.current); setRunning(false); setResetKey(k => k + 1); }} className="rounded-lg bg-slate-800 px-3 py-2 text-xs text-white">Reset</button>
+          {[0.5,1,2].map(value=><button key={value} type="button" onClick={()=>{setSpeed(value);if(engineRef.current)engineRef.current.timing.timeScale=value;}} className={`rounded px-2 py-1 text-[10px] ${speed===value?"bg-cyan-500 text-slate-950":"bg-slate-800 text-slate-300"}`}>{value}x</button>)}
+        </div>
       </div>
 
       <div className="lg:col-span-3 flex flex-col gap-4">

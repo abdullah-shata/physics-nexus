@@ -18,6 +18,13 @@ export type WaveDerivedValues = {
   phaseRad: number;
 };
 
+export function quantumEnergyEv(harmonic: number, wellWidthMeters = 1e-9, particleMassKg = 9.1093837e-31): number {
+  if (!Number.isFinite(harmonic) || harmonic < 1 || !Number.isFinite(wellWidthMeters) || wellWidthMeters <= 0 || particleMassKg <= 0) return 0;
+  const h = 6.62607015e-34;
+  const joules = (harmonic * harmonic * h * h) / (8 * particleMassKg * wellWidthMeters * wellWidthMeters);
+  return joules / 1.602176634e-19;
+}
+
 export function deriveWaveValues(
   mediumSpeed: number,
   freq1: number,
@@ -25,6 +32,7 @@ export function deriveWaveValues(
   phaseDeg: number,
   dispersionFactor: number,
 ): WaveDerivedValues {
+  if (mediumSpeed <= 0 || freq1 <= 0 || freq2 <= 0) return { f1Hz: 0, f2Hz: 0, wavelength1: 0, waveNumberK: 0, angularFreqW: 0, phaseVelocity: 0, groupVelocity: 0, phaseRad: (phaseDeg * Math.PI) / 180 };
   const f1Hz = freq1 * 100;
   const f2Hz = freq2 * 100;
   const wavelength1 = mediumSpeed / f1Hz;
@@ -69,12 +77,12 @@ export function generateWaveChartData(
       const normX = x / 100;
       const psi = Math.sin(harmonic * Math.PI * normX);
       if (quantumView) {
-        const probDensity = amp1 * 2 * Math.pow(psi, 2);
+        const probDensity = 2 * Math.pow(psi, 2);
         points.push({
           x,
           primary: Number(probDensity.toFixed(2)),
           secondary: 0,
-          resultant: Number((amp1 * 1.4 * psi).toFixed(2)),
+          resultant: Number(psi.toFixed(2)),
         });
       } else {
         const env = amp1 * 1.6 * psi;
