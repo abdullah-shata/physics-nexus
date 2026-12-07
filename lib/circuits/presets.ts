@@ -34,7 +34,7 @@ export const circuitPresets: CircuitPreset[] = [
         { symbol: "R", meaning: "Resistance (Ω)" },
       ],
       referenceConditions:
-        "Falstad defaults: a 5 V DC source with 100 Ω and 1 kΩ resistor branches.",
+        "Reference example: a 5 V DC source with 100 Ω and 1 kΩ resistor branches.",
       expectation:
         "I = V/R predicts 50 mA through 100 Ω and 5 mA through 1 kΩ. At fixed voltage, increasing resistance decreases current.",
     },
@@ -42,22 +42,22 @@ export const circuitPresets: CircuitPreset[] = [
       {
         title: "Observe the source",
         instruction:
-          "In Falstad, identify the voltage-source symbol and note whether the circuit uses a DC source.",
+          "In the circuit canvas, identify the voltage-source symbol and note that the circuit uses a DC source.",
       },
       {
         title: "Probe voltage",
         instruction:
-          "Choose Outputs and Labels → Add Voltmeter/Scope Probe in Falstad, then place the probe to read a node or component voltage.",
+          "Select Probe in the circuit canvas and click a node or component to inspect its voltage.",
       },
       {
         title: "Probe current",
         instruction:
-          "Choose Outputs and Labels → Add Ammeter in Falstad and place it in a branch to read current.",
+          "Inspect the solved branch-current readout in the workspace while the simulation is running.",
       },
       {
         title: "Change resistance",
         instruction:
-          "Use Falstad's component-edit action to change the resistor value, keeping the source setting fixed, and compare the current trend.",
+          "Change a resistor value in Properties while keeping the source setting fixed, then compare the current trend.",
       },
     ],
   },
@@ -74,7 +74,7 @@ export const circuitPresets: CircuitPreset[] = [
         { symbol: "R1, R2", meaning: "Series resistors (Ω)" },
       ],
       referenceConditions:
-        "Falstad defaults include a 10 V source and equal 10 kΩ divider resistors.",
+        "Reference example: a 10 V source and equal 10 kΩ divider resistors.",
       expectation:
         "Equal 10 kΩ resistors predict a 5 V midpoint. The four-resistor ladder also shows 7.5 V, 5 V, and 2.5 V taps.",
     },
@@ -82,7 +82,7 @@ export const circuitPresets: CircuitPreset[] = [
       {
         title: "Identify the divider",
         instruction:
-          "In Falstad, identify Vin, R1, R2, the series path, and the node used for Vout.",
+          "In the circuit canvas, identify Vin, R1, R2, the series path, and the node used for Vout.",
       },
       {
         title: "Probe both voltages",
@@ -102,7 +102,7 @@ export const circuitPresets: CircuitPreset[] = [
       {
         title: "Change R1 or R2",
         instruction:
-          "Edit a resistor inside Falstad, then observe how Vout changes relative to Vin while the source setting remains fixed.",
+          "Change a resistor value in Properties, then observe how Vout changes relative to Vin while the source setting remains fixed.",
       },
     ],
   },
@@ -121,7 +121,7 @@ export const circuitPresets: CircuitPreset[] = [
         { symbol: "Vs", meaning: "Source voltage (V)" },
       ],
       referenceConditions:
-        "Falstad defaults: R = 100 Ω and C = 200 µF, giving τ = RC = 20 ms.",
+        "Reference example: R = 100 Ω and C = 200 µF, giving τ = RC = 20 ms.",
       expectation:
         "After one time constant (20 ms), ideal charging reaches about 63.2% of the source voltage; increasing R or C makes the response slower.",
     },
@@ -129,22 +129,22 @@ export const circuitPresets: CircuitPreset[] = [
       {
         title: "Find the switch",
         instruction:
-          "Locate the circuit switch in Falstad and identify whether it starts a capacitor charging step.",
+          "In the circuit canvas, locate the capacitor and identify the path used for its charging response.",
       },
       {
         title: "Activate the circuit",
         instruction:
-          "Click the switch in Falstad to change the circuit state and allow simulation time to progress.",
+          "Enter valid component values and press Play to allow simulation time to progress.",
       },
       {
         title: "Probe capacitor voltage",
         instruction:
-          "Choose Outputs and Labels → Add Voltmeter/Scope Probe for capacitor voltage, or Add Ammeter in series to observe current.",
+          "Use the Probe tool to inspect capacitor voltage, or read the solved current in the workspace.",
       },
       {
         title: "Change R or C",
         instruction:
-          "Edit the resistor or capacitor inside Falstad and repeat the step to compare how quickly the voltage approaches the source voltage.",
+          "Change the resistor or capacitor value in Properties and repeat the step to compare how quickly voltage approaches the source voltage.",
       },
     ],
   },
@@ -160,7 +160,7 @@ export const circuitPresets: CircuitPreset[] = [
         { symbol: "R3, R4", meaning: "Right arm ratio (Ω)" },
       ],
       referenceConditions:
-        "Falstad defaults: 200 Ω / 100 Ω = 400 Ω / 200 Ω = 2.",
+        "Reference example: 200 Ω / 100 Ω = 400 Ω / 200 Ω = 2.",
       expectation:
         "The default bridge is balanced; its detector current is 0 A. Changing an arm produces a nonzero detector reading.",
     },
@@ -168,17 +168,17 @@ export const circuitPresets: CircuitPreset[] = [
       {
         title: "Identify the branches",
         instruction:
-          "In Falstad, identify the two resistor divider branches and the two nodes connected to the detector.",
+          "In the circuit canvas, identify the two resistor divider branches and the two detector nodes.",
       },
       {
         title: "Probe branch voltages",
         instruction:
-          "Choose Outputs and Labels → Add Voltmeter/Scope Probe and compare the two detector-side node voltages.",
+          "Use the Probe tool to compare the two detector-side node voltages.",
       },
       {
         title: "Probe bridge current",
         instruction:
-          "Choose Outputs and Labels → Add Ammeter in the detector branch; the balanced default should read 0 A.",
+          "Read the detector branch current in the workspace; a balanced bridge reads 0 A.",
       },
       {
         title: "Observe imbalance",
@@ -188,7 +188,7 @@ export const circuitPresets: CircuitPreset[] = [
       {
         title: "Adjust a resistor",
         instruction:
-          "Edit a bridge resistor inside Falstad and approach balance by making the two detector-node voltages equal.",
+          "Change a bridge resistor in Properties and approach balance by making the detector-node voltages equal.",
       },
     ],
   },
@@ -205,7 +205,7 @@ export const circuitPresets: CircuitPreset[] = [
         { symbol: "C", meaning: "Capacitance (F)" },
       ],
       referenceConditions:
-        "Falstad defaults: L = 1 H and C = 15 µF, predicting f₀ ≈ 41.1 Hz.",
+        "Reference example: L = 1 H and C = 15 µF, predicting f₀ ≈ 41.1 Hz.",
       expectation:
         "The response peaks near the displayed 41.094 Hz resonance. Moving away from f₀ lowers the response; resistance affects peak sharpness.",
     },
@@ -213,22 +213,22 @@ export const circuitPresets: CircuitPreset[] = [
       {
         title: "Identify R, L, and C",
         instruction:
-          "In Falstad, locate the resistor, inductor, capacitor, and AC source in the series circuit.",
+          "In the circuit canvas, locate the resistor, inductor, capacitor, and source in the series circuit.",
       },
       {
         title: "Measure voltage",
         instruction:
-          "Choose Outputs and Labels → Add Voltmeter/Scope Probe to compare the source and selected component voltages.",
+          "Use the Probe tool to compare the source and selected component voltages.",
       },
       {
         title: "Trace current",
         instruction:
-          "Choose Outputs and Labels → Add Ammeter in series, then observe current as source frequency changes.",
+          "Observe the solved current in the workspace as source frequency changes.",
       },
       {
         title: "Vary frequency",
         instruction:
-          "Edit the AC source frequency inside Falstad and compare the current response, approaching the predicted resonance qualitatively.",
+          "Change the source frequency in Properties and compare the current response near the predicted resonance.",
       },
     ],
   },
