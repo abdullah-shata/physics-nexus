@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { LineChart, Line, YAxis, CartesianGrid, ResponsiveContainer, ReferenceLine } from "recharts";
 import { Waves, Radio, Gauge, Lightbulb, Atom } from "lucide-react";
 import {
@@ -47,9 +47,16 @@ export default function WavesLab() {
         phaseDeg,
         harmonic,
         quantumView,
+        waveStep,
       ),
-    [mode, mediumSpeed, freq1, amp1, freq2, amp2, phaseDeg, harmonic, quantumView],
+    [mode, mediumSpeed, freq1, amp1, freq2, amp2, phaseDeg, harmonic, quantumView, waveStep],
   );
+
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setInterval(() => setWaveStep(value => value + 0.025 * speed), 25);
+    return () => window.clearInterval(timer);
+  }, [running, speed]);
 
   const getDeckInfo = () => {
     if (mode === "superposition") {

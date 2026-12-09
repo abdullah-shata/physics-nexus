@@ -142,6 +142,9 @@ test("wave chart samples preserve mode-specific output shapes and values", () =>
   const superposition = generateWaveChartData(
     "superposition", 340, 3, 4, 3, 4, 0, 2, false,
   );
+  const animatedSuperposition = generateWaveChartData(
+    "superposition", 340, 3, 4, 3, 4, 0, 2, false, 0.01,
+  );
   const standing = generateWaveChartData(
     "standing", 340, 3, 4, 3, 4, 0, 2, false,
   );
@@ -151,8 +154,14 @@ test("wave chart samples preserve mode-specific output shapes and values", () =>
   const packet = generateWaveChartData(
     "packet", 340, 3, 4, 3, 4, 0, 2, false,
   );
+  const unconfigured = generateWaveChartData(
+    "superposition", 0, 0, 0, 0, 0, 0, 0, false,
+  );
 
   assert.equal(superposition.length, 101);
+  assert.notDeepEqual(animatedSuperposition, superposition);
+  assert.equal(unconfigured.length, 101);
+  assert.ok(unconfigured.every(point => Number.isFinite(point.primary) && Number.isFinite(point.resultant)));
   assert.deepEqual(superposition[0], { x: 0, primary: 0, secondary: 0, resultant: 0 });
   assert.deepEqual(standing[25], { x: 25, primary: 6.4, secondary: -6.4, resultant: 0 });
   assert.deepEqual(quantum[25], { x: 25, primary: 2, secondary: 0, resultant: 1 });

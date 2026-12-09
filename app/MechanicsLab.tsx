@@ -1040,6 +1040,44 @@ export default function MechanicsLab() {
       sceneRuntimeRef.current = { update: updateScene };
     }
 
+    if (experiment !== "inclineSpring" && experiment !== "pendulumCollision" && experiment !== "inclinedAtwood") {
+      let lastSampleTime = -Infinity;
+      let lastUiTime = -Infinity;
+      Events.on(engine, "afterUpdate", () => {
+        const body = engine.world.bodies.find(candidate => !candidate.isStatic && !candidate.isSensor)
+          ?? engine.world.bodies.find(candidate => !candidate.isSensor);
+        const time = engine.timing.timestamp / 1000;
+        if (!body) return;
+        const mass = body.mass;
+        const vx = body.velocity.x * 0.01;
+        const vy = body.velocity.y * 0.01;
+        const kinetic = 0.5 * mass * (vx * vx + vy * vy);
+        const potential = mass * 9.81 * Math.max(0, (height - body.position.y) * 0.01);
+        const weight = { x: 0, y: mass * 9.81 };
+        const normal = { x: 0, y: body.position.y >= height - 30 ? -mass * 9.81 : 0 };
+        const snapshot: CompoundSnapshot = {
+          body: body.label || "Simulation body",
+          position: { x: body.position.x * 0.01, y: body.position.y * 0.01 },
+          velocity: { x: vx, y: vy },
+          forces: { weight, normal, staticFriction: { x: 0, y: 0 }, kineticFriction: { x: 0, y: 0 }, tension: { x: 0, y: 0 }, spring: { x: 0, y: 0 } },
+          kinetic,
+          potential,
+          thermal: 0,
+          collision: 0,
+          time,
+        };
+        if (time - lastUiTime >= 0.1) {
+          lastUiTime = time;
+          setCompoundSnapshot(snapshot);
+        }
+        if (time - lastSampleTime >= 0.05) {
+          lastSampleTime = time;
+          samplesRef.current.push({ time_s: time, x_m: snapshot.position.x, y_m: snapshot.position.y, vx_m_s: vx, vy_m_s: vy, force_x_N: 0, force_y_N: mass * 9.81, weight_N: mass * 9.81, normal_N: Math.hypot(normal.x, normal.y), kinetic_J: kinetic, potential_J: potential, thermal_J: 0, collision_loss_J: 0 });
+          setSampleCount(samplesRef.current.length);
+        }
+      });
+    }
+
     Render.run(render);
     const runner = Runner.create();
     runnerRef.current = runner;
@@ -1094,7 +1132,7 @@ export default function MechanicsLab() {
             <span>Curriculum Experiments</span>
           </div>
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            11 Labs
+            12 Labs
           </span>
         </div>
 
@@ -1116,7 +1154,7 @@ export default function MechanicsLab() {
             <button
               key={item.id}
               type="button"
-          onClick={() => { setRunning(false); runnerRef.current && Matter.Runner.stop(runnerRef.current); setExperiment(item.id as ExperimentType); }}
+          onClick={() => { setRunning(false); if (runnerRef.current) Matter.Runner.stop(runnerRef.current); setExperiment(item.id as ExperimentType); }}
               className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
                 experiment === item.id
                   ? "bg-amber-500/15 border-amber-500/70 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.15)]"
@@ -1298,11 +1336,12 @@ export default function MechanicsLab() {
           {experiment === "inclineSpring" && <LabSlider label="Spring Stiffness (k)" valueDisplay={`${springK} N/m`} min={20} max={180} step={5} value={springK} onChange={setSpringK} accent="emerald" />}
           {experiment === "pendulumCollision" && <LabSlider label="Restitution (e)" valueDisplay={restitution.toFixed(2)} min={0} max={1} step={0.05} value={restitution} onChange={setRestitution} accent="emerald" />}
           {experiment === "pendulumCollision" && <LabSlider label="Release Angle" valueDisplay={`${releaseAngle}°`} min={15} max={70} step={1} value={releaseAngle} onChange={setReleaseAngle} accent="amber" />}
-          <label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={showFbd} onChange={event => setShowFbd(event.target.checked)} />Show FBD</label>
           <label className="text-xs text-slate-300">Active body <select className="ml-2 rounded bg-slate-900 p-1" value={experiment === "inclineSpring" ? "Block" : experiment === "pendulumCollision" ? (activeBody === "Block" ? "Block" : "Bob") : (activeBody === "Hanging mass" ? "Hanging mass" : "Incline mass")} onChange={event => setActiveBody(event.target.value)}>
             {(experiment === "pendulumCollision" ? ["Bob", "Block"] : experiment === "inclinedAtwood" ? ["Incline mass", "Hanging mass"] : ["Block"]).map(body => <option key={body}>{body}</option>)}
           </select></label>
         </>}
+
+        {!(["inclineSpring", "pendulumCollision", "inclinedAtwood"] as ExperimentType[]).includes(experiment) && <label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={showFbd} onChange={event => setShowFbd(event.target.checked)} />Show FBD</label>}
 
         {!experimentValid && <p className="text-[11px] text-rose-400">Enter positive values for the required mass, length, speed, or gravity fields before starting.</p>}
         <div className="mt-auto flex flex-wrap gap-1.5">
@@ -1362,7 +1401,7 @@ export default function MechanicsLab() {
             </span>
           </div>
         </div>
-        {(experiment === "inclineSpring" || experiment === "pendulumCollision" || experiment === "inclinedAtwood") && <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <section className="bg-[#0F1626] border border-slate-800 rounded-2xl p-4 text-xs text-slate-300">
             <div className="font-bold text-cyan-300 mb-3">Selected body forces · N</div>
             {showFbd && compoundSnapshot ? <div className="grid grid-cols-2 gap-2">{Object.entries(compoundSnapshot.forces).map(([name, force]) => <span key={name}>{name}: {Math.hypot(force.x, force.y).toFixed(2)} N</span>)}</div> : <p className="text-slate-500">Enable Show FBD to display vectors and force values.</p>}
@@ -1376,7 +1415,7 @@ export default function MechanicsLab() {
             </> : <p className="text-slate-500">Reset or launch to start a run.</p>}
             <button type="button" disabled={!sampleCount} onClick={() => { try { const blob = new Blob([mechanicsSamplesToCsv(samplesRef.current)], { type: "text/csv;charset=utf-8" }); const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "mechanics-run.csv"; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); } catch { /* Keep the in-memory recorder available if the browser blocks downloads. */ } }} className="mt-3 rounded bg-emerald-700 px-3 py-2 disabled:opacity-40">Export CSV ({sampleCount})</button>
           </section>
-        </div>}
+        </div>
       </div>
     </div>
   );
