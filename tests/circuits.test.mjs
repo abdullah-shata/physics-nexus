@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import {
   circuitPresets,
@@ -8,17 +10,23 @@ import {
   resetGuideStep,
   selectCircuitPreset,
 } from "../lib/circuits/presets.ts";
+import {
+  buildLocalCircuitUrl,
+  filterCatalogItems,
+  parseSetupList,
+} from "../lib/circuits/catalog.ts";
+import { resolveCircuitAnalysis } from "../lib/circuits/theory.ts";
 
 test("five presets retain verified Falstad destinations and matching theory", () => {
   assert.equal(circuitPresets.length, 5);
   assert.deepEqual(
     circuitPresets.map(({ title, url }) => ({ title, url })),
     [
-      { title: "Ohm's Law", url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=ohms.txt" },
-      { title: "Voltage Divider", url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=voltdivide.txt" },
-      { title: "Capacitor", url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=cap.txt" },
-      { title: "Wheatstone Bridge", url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=wheatstone.txt" },
-      { title: "LRC Circuit", url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=lrc.txt" },
+      { title: "Ohm's Law", url: "/circuitjs/circuitjs.html?startCircuit=ohms.txt&hideMenu=true&hideSidebar=true&hideInfoBox=true" },
+      { title: "Voltage Divider", url: "/circuitjs/circuitjs.html?startCircuit=voltdivide.txt&hideMenu=true&hideSidebar=true&hideInfoBox=true" },
+      { title: "Capacitor", url: "/circuitjs/circuitjs.html?startCircuit=cap.txt&hideMenu=true&hideSidebar=true&hideInfoBox=true" },
+      { title: "Wheatstone Bridge", url: "/circuitjs/circuitjs.html?startCircuit=wheatstone.txt&hideMenu=true&hideSidebar=true&hideInfoBox=true" },
+      { title: "LRC Circuit", url: "/circuitjs/circuitjs.html?startCircuit=lrc.txt&hideMenu=true&hideSidebar=true&hideInfoBox=true" },
     ],
   );
 
@@ -85,7 +93,7 @@ test("selecting a preset updates the reference and resets the guide", () => {
 
   assert.equal(selection.guideStepIndex, 0);
   assert.equal(preset.title, "Voltage Divider");
-  assert.match(preset.url, /startCircuit=voltdivide\.txt$/);
+  assert.match(preset.url, /startCircuit=voltdivide\.txt/);
   assert.match(preset.theory.formula, /Vout/);
   assert.ok(preset.guideSteps.length > 0);
 });
@@ -95,4 +103,57 @@ test("iframe timeout, retry, and load state transitions", () => {
   assert.equal(getSimulatorFrameStatus("ready", "timeout"), "ready");
   assert.equal(getSimulatorFrameStatus("slow", "retry"), "loading");
   assert.equal(getSimulatorFrameStatus("loading", "load"), "ready");
+});
+
+test("setuplist parser loads all local circuits and filters by category and search", () => {
+  const raw = fs.readFileSync(
+    path.resolve("public/circuitjs/circuitjs1/setuplist.txt"),
+    "utf8",
+  );
+  const catalog = parseSetupList(raw);
+  assert.ok(catalog.categories.length >= 10);
+  assert.ok(catalog.items.length >= 199);
+
+  const lrcItem = catalog.items.find((item) => item.filename === "lrc.txt");
+  assert.ok(lrcItem);
+  assert.equal(lrcItem.title, "LRC Circuit");
+  assert.equal(lrcItem.category, "Basics");
+  assert.equal(
+    lrcItem.url,
+    buildLocalCircuitUrl("lrc.txt"),
+  );
+  assert.match(lrcItem.url, /^\/circuitjs\/circuitjs\.html\?startCircuit=lrc\.txt&hideMenu=true&hideSidebar=true&hideInfoBox=true$/);
+
+  const filtered = filterCatalogItems(catalog.items, "555 Timer Chip", "monostable");
+  assert.ok(filtered.length >= 1);
+  assert.ok(filtered.every((item) => item.category === "555 Timer Chip"));
+});
+
+test("dynamic theory resolver maps presets and catalog circuits to matching laws and proofs", () => {
+  const preset = getPresetById("lrc");
+  const presetAnalysis = resolveCircuitAnalysis(preset, null);
+  assert.equal(presetAnalysis.title, "LRC Circuit");
+  assert.match(presetAnalysis.governingLaw, /Resonance/);
+  assert.ok(presetAnalysis.derivationSteps.length >= 3);
+
+  const monostable = resolveCircuitAnalysis(preset, {
+    id: "555monostable",
+    filename: "555monostable.txt",
+    title: "Monostable Multivibrator",
+    category: "555 Timer Chip",
+    url: buildLocalCircuitUrl("555monostable.txt"),
+  });
+  assert.equal(monostable.formula, "T = 1.1 · R · C");
+  assert.match(monostable.governingLaw, /555 Timer/);
+
+  const inverter = resolveCircuitAnalysis(preset, {
+    id: "amp-invert",
+    filename: "amp-invert.txt",
+    title: "Inverting Amplifier",
+    category: "Op-Amps",
+    subcategory: "Amplifiers",
+    url: buildLocalCircuitUrl("amp-invert.txt"),
+  });
+  assert.match(inverter.formula, /-R_f \/ R_in/);
+  assert.equal(inverter.category, "Op-Amps · Amplifiers");
 });

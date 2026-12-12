@@ -24,7 +24,7 @@ export const circuitPresets: CircuitPreset[] = [
   {
     id: "ohms-law",
     title: "Ohm's Law",
-    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=ohms.txt",
+    url: "/circuitjs/circuitjs.html?startCircuit=ohms.txt&hideMenu=true&hideSidebar=true&hideInfoBox=true",
     description: "Explore the relationship between voltage, current, and resistance.",
     theory: {
       formula: "I = V / R",
@@ -64,7 +64,7 @@ export const circuitPresets: CircuitPreset[] = [
   {
     id: "voltage-divider",
     title: "Voltage Divider",
-    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=voltdivide.txt",
+    url: "/circuitjs/circuitjs.html?startCircuit=voltdivide.txt&hideMenu=true&hideSidebar=true&hideInfoBox=true",
     description: "Use two series resistors to distribute a source voltage.",
     theory: {
       formula: "Vout = Vin × R2 / (R1 + R2)",
@@ -109,7 +109,7 @@ export const circuitPresets: CircuitPreset[] = [
   {
     id: "capacitor",
     title: "Capacitor",
-    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=cap.txt",
+    url: "/circuitjs/circuitjs.html?startCircuit=cap.txt&hideMenu=true&hideSidebar=true&hideInfoBox=true",
     description: "Observe capacitor charging and the RC time response.",
     theory: {
       formula: "τ = R · C",
@@ -151,7 +151,7 @@ export const circuitPresets: CircuitPreset[] = [
   {
     id: "wheatstone",
     title: "Wheatstone Bridge",
-    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=wheatstone.txt",
+    url: "/circuitjs/circuitjs.html?startCircuit=wheatstone.txt&hideMenu=true&hideSidebar=true&hideInfoBox=true",
     description: "Compare two voltage-divider branches and find bridge balance.",
     theory: {
       formula: "R1 / R2 = R3 / R4",
@@ -195,7 +195,7 @@ export const circuitPresets: CircuitPreset[] = [
   {
     id: "lrc",
     title: "LRC Circuit",
-    url: "https://www.falstad.com/circuit/circuitjs.html?startCircuit=lrc.txt",
+    url: "/circuitjs/circuitjs.html?startCircuit=lrc.txt&hideMenu=true&hideSidebar=true&hideInfoBox=true",
     description: "Investigate AC response and resonance in a series RLC circuit.",
     theory: {
       formula: "f₀ = 1 / (2π√(LC))",
