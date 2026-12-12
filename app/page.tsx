@@ -161,40 +161,27 @@ export default function PhysicsNexus() {
 
   if (view === "welcome") {
     return (
-      <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans">
-        <div className="flex-1 flex flex-col justify-between">
-          <WelcomeScreen
-            onLaunchDefault={() => handleLaunchLab("mechanics")}
-            onSelectLab={handleLaunchLab}
-          />
+      <div className="relative min-h-screen bg-[#0B0F19] text-slate-100 font-sans">
+        <WelcomeScreen
+          onLaunchDefault={() => handleLaunchLab("mechanics")}
+          onSelectLab={handleLaunchLab}
+        />
 
-          {/* Compact Action Bar inside the same viewport */}
-          <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pb-6">
-            <div className="rounded-xl border border-slate-800/90 bg-[#0F1626]/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
-              <div className="flex items-center gap-2.5 text-xs text-slate-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>
-                  Supervised by <strong className="text-amber-300 font-medium">4 Faculty Members</strong> & Built by{" "}
-                  <strong className="text-emerald-300 font-medium">6 Intelligent Systems Students</strong>
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedPerson(null);
-                  setIsCreditsOpen(true);
-                }}
-                className="inline-flex items-center gap-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 px-4 py-2 text-xs font-semibold text-emerald-300 transition-all cursor-pointer"
-              >
-                <span>Supervisors & Development Team</span>
-                <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-mono text-emerald-200">
-                  View All
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
+        {/* Fixed Floating Button visible immediately without scrolling */}
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedPerson(null);
+            setIsCreditsOpen(true);
+          }}
+          className="fixed bottom-12 right-6 z-40 inline-flex items-center gap-2.5 rounded-full bg-[#0F1626]/95 hover:bg-emerald-500/20 border border-emerald-500/50 px-4 py-2.5 text-xs font-semibold text-emerald-300 shadow-[0_8px_30px_rgba(16,185,129,0.25)] backdrop-blur-md transition-all cursor-pointer group"
+        >
+          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span>Supervisors & Team</span>
+          <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-mono text-emerald-200 group-hover:bg-emerald-500/30">
+            10
+          </span>
+        </button>
 
         {/* Interactive Credits & Profiles Modal */}
         {isCreditsOpen && (
@@ -408,11 +395,6 @@ export default function PhysicsNexus() {
             </div>
           </div>
         )}
-
-        <footer className="border-t border-slate-800/80 bg-[#0F1626] px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-          <span>Horus University in Egypt (HUE) — Department of Intelligent Systems</span>
-          <span>Circuit engine: CircuitJS1 (GPL-2.0) • Mechanics: Matter.js</span>
-        </footer>
       </div>
     );
   }
