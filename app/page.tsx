@@ -3,10 +3,12 @@
 import React, { useState } from "react";
 import MechanicsLab from "./MechanicsLab";
 import WavesLab from "./WavesLab";
+import ThermoLab from "./ThermoLab";
 import CircuitLab from "../components/circuits/CircuitLab";
 import WelcomeScreen from "../components/welcome/WelcomeScreen";
 import type { LabId } from "../components/welcome/LabPreviewCards";
 import WorkspaceHeader from "../components/workspace/WorkspaceHeader";
+import VerificationModal from "../components/workspace/VerificationModal";
 
 type AppView = "welcome" | "workspace";
 
@@ -47,7 +49,6 @@ const PEOPLE_PROFILES: PersonProfile[] = [
     github: "",
     linkedin: "",
   },
-  
 
   // Development Team
   {
@@ -82,7 +83,7 @@ const PEOPLE_PROFILES: PersonProfile[] = [
     department: "Faculty of Artificial Intelligence — HUE",
     universityId: "8251421",
     initials: "OE",
-    bio: "Led end-to-end simulation testing, edge-case verification across all three labs, and contributed to core feature ideation and platform workflow design.",
+    bio: "Led end-to-end simulation testing, edge-case verification across all labs, and contributed to core feature ideation and platform workflow design.",
     github: "",
     linkedin: "",
   },
@@ -128,6 +129,7 @@ export default function PhysicsNexus() {
   const [view, setView] = useState<AppView>("welcome");
   const [activeTab, setActiveTab] = useState<LabId>("mechanics");
   const [isCreditsOpen, setIsCreditsOpen] = useState(false);
+  const [isVerifyOpen, setIsVerifyOpen] = useState(false);
   const [selectedPerson, setSelectedPerson] = useState<PersonProfile | null>(null);
 
   const handleLaunchLab = (lab: LabId) => {
@@ -158,7 +160,7 @@ export default function PhysicsNexus() {
           <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
           <span>Supervisors & Team</span>
           <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-mono text-emerald-200 group-hover:bg-emerald-500/30">
-            10
+            {PEOPLE_PROFILES.length}
           </span>
         </button>
 
@@ -179,7 +181,9 @@ export default function PhysicsNexus() {
                     HUE Edition • Faculty of Artificial Intelligence
                   </span>
                   <h2 className="text-lg sm:text-xl font-bold text-white mt-0.5">
-                    {selectedPerson ? "Member Profile & Links" : "Academic Supervision & Development Team"}
+                    {selectedPerson
+                      ? "Member Profile & Links"
+                      : "Academic Supervision & Development Team"}
                   </h2>
                 </div>
 
@@ -303,7 +307,9 @@ export default function PhysicsNexus() {
                       <h3 className="text-sm font-bold uppercase tracking-wider text-amber-400">
                         Supervised By
                       </h3>
-                      <span className="text-[11px] text-slate-400">Click any card for details</span>
+                      <span className="text-[11px] text-slate-400">
+                        Click any card for details
+                      </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       {supervisors.map((sup) => (
@@ -317,16 +323,18 @@ export default function PhysicsNexus() {
                             <span className="inline-block text-[10px] font-medium text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded mb-2">
                               {sup.badge}
                             </span>
-                            <h4 className="text-sm font-semibold text-slate-100 group-hover:text-amber-200 transition-colors">
+                            <span className="block text-sm font-semibold text-slate-100 group-hover:text-amber-200 transition-colors">
                               {sup.name}
-                            </h4>
-                            <p className="text-xs text-emerald-400/90 mt-1">
+                            </span>
+                            <span className="block text-xs text-emerald-400/90 mt-1">
                               {sup.role}
-                            </p>
+                            </span>
                           </div>
                           <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
                             <span>View details</span>
-                            <span className="text-amber-400 group-hover:translate-x-0.5 transition-transform">→</span>
+                            <span className="text-amber-400 group-hover:translate-x-0.5 transition-transform">
+                              →
+                            </span>
                           </div>
                         </button>
                       ))}
@@ -339,7 +347,9 @@ export default function PhysicsNexus() {
                       <h3 className="text-sm font-bold uppercase tracking-wider text-emerald-400">
                         Development Team
                       </h3>
-                      <span className="text-[11px] text-slate-400">Click any member for profile & links</span>
+                      <span className="text-[11px] text-slate-400">
+                        Click any member for profile & links
+                      </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                       {teamMembers.map((member) => (
@@ -353,9 +363,9 @@ export default function PhysicsNexus() {
                             {member.initials}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <h4 className="text-sm font-semibold text-slate-100 truncate group-hover:text-emerald-300 transition-colors">
+                            <span className="block text-sm font-semibold text-slate-100 truncate group-hover:text-emerald-300 transition-colors">
                               {member.name}
-                            </h4>
+                            </span>
                             <div className="flex items-center justify-between mt-1">
                               <span className="font-mono text-[11px] text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded">
                                 ID: {member.universityId}
@@ -384,12 +394,21 @@ export default function PhysicsNexus() {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onGoHome={() => setView("welcome")}
+        onOpenVerification={() => setIsVerifyOpen(true)}
       />
+
       <main className="flex-1 p-3 sm:p-6">
         {activeTab === "mechanics" && <MechanicsLab />}
         {activeTab === "waves" && <WavesLab />}
         {activeTab === "circuits" && <CircuitLab />}
+        {activeTab === "thermo" && <ThermoLab />}
       </main>
+
+      <VerificationModal
+        isOpen={isVerifyOpen}
+        onClose={() => setIsVerifyOpen(false)}
+      />
+
       <footer className="border-t border-slate-800/80 bg-[#0F1626] px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
         <span>Horus University in Egypt (HUE) — Department of Intelligent Systems</span>
         <span>Circuit engine: CircuitJS1 (GPL-2.0) • Mechanics: Matter.js</span>
