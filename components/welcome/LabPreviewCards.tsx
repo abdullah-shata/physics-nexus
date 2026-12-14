@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { ArrowUpRight, Cpu, Waves, Zap } from "lucide-react";
+import { ArrowUpRight, Cpu, Flame, Waves, Zap } from "lucide-react";
 
-export type LabId = "mechanics" | "waves" | "circuits";
+export type LabId = "mechanics" | "waves" | "circuits" | "thermo";
 
 interface LabPreviewCardsProps {
   onSelectLab: (lab: LabId) => void;
@@ -41,14 +41,12 @@ const LAB_CARDS: LabCardConfig[] = [
         role="img"
         aria-label="Mechanics parabolic trajectory and pendulum arc diagram"
       >
-        {/* Grid */}
         <g stroke="#1E293B" strokeWidth="1">
           <line x1="0" y1="95" x2="280" y2="95" stroke="#334155" />
           <line x1="28" y1="15" x2="28" y2="105" stroke="#334155" />
           <line x1="90" y1="15" x2="90" y2="95" strokeDasharray="3 3" />
           <line x1="152" y1="15" x2="152" y2="95" strokeDasharray="3 3" />
         </g>
-        {/* Parabolic Trajectory */}
         <path
           d="M 28 95 Q 90 10 158 95"
           fill="none"
@@ -64,7 +62,6 @@ const LAB_CARDS: LabCardConfig[] = [
           strokeDasharray="4 4"
           opacity="0.6"
         />
-        {/* Projectile Body + Velocity Vector */}
         <circle cx="90" cy="52" r="5.5" fill="#F97316" />
         <line
           x1="90"
@@ -76,7 +73,6 @@ const LAB_CARDS: LabCardConfig[] = [
           strokeLinecap="round"
         />
         <polygon points="118,40 111,39 114,45" fill="#FBBF24" />
-        {/* Pendulum Arc */}
         <circle cx="222" cy="18" r="3" fill="#94A3B8" />
         <path
           d="M 192 78 A 66 66 0 0 0 252 78"
@@ -133,7 +129,6 @@ const LAB_CARDS: LabCardConfig[] = [
         role="img"
         aria-label="Dual-sine wave interference pattern diagram"
       >
-        {/* Center Axis */}
         <line
           x1="16"
           y1="60"
@@ -143,7 +138,6 @@ const LAB_CARDS: LabCardConfig[] = [
           strokeWidth="1"
           strokeDasharray="4 4"
         />
-        {/* Primary Cyan Sine Wave */}
         <path
           d="M 16 60 C 36 22, 56 22, 78 60 C 100 98, 120 98, 140 60 C 160 22, 180 22, 202 60 C 224 98, 244 98, 264 60"
           fill="none"
@@ -151,7 +145,6 @@ const LAB_CARDS: LabCardConfig[] = [
           strokeWidth="2.4"
           strokeLinecap="round"
         />
-        {/* Secondary Purple Phase-Shifted Wave */}
         <path
           d="M 16 60 C 38 92, 60 92, 82 60 C 104 28, 126 28, 148 60 C 170 92, 192 92, 214 60 C 236 28, 250 38, 264 60"
           fill="none"
@@ -160,7 +153,6 @@ const LAB_CARDS: LabCardConfig[] = [
           strokeDasharray="5 3"
           strokeLinecap="round"
         />
-        {/* Interference Nodes */}
         <circle cx="16" cy="60" r="3.5" fill="#22D3EE" />
         <circle cx="80" cy="60" r="3.5" fill="#E879F9" />
         <circle cx="144" cy="60" r="3.5" fill="#22D3EE" />
@@ -196,7 +188,6 @@ const LAB_CARDS: LabCardConfig[] = [
         role="img"
         aria-label="Resistor-capacitor-source circuit loop schematic"
       >
-        {/* Main Loop Wires */}
         <path
           d="M 52 30 L 96 30 M 148 30 L 226 30 L 226 48 M 226 72 L 226 92 L 52 92 L 52 72 M 52 48 L 52 30"
           fill="none"
@@ -205,7 +196,6 @@ const LAB_CARDS: LabCardConfig[] = [
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        {/* DC/AC Voltage Source (Left) */}
         <circle
           cx="52"
           cy="60"
@@ -217,7 +207,6 @@ const LAB_CARDS: LabCardConfig[] = [
         <line x1="47" y1="56" x2="57" y2="56" stroke="#34D399" strokeWidth="1.75" />
         <line x1="52" y1="51" x2="52" y2="61" stroke="#34D399" strokeWidth="1.75" />
         <line x1="48" y1="65" x2="56" y2="65" stroke="#64748B" strokeWidth="1.5" />
-        {/* Resistor Zigzag (Top) */}
         <polyline
           points="96,30 103,22 111,38 119,22 127,38 135,22 142,38 148,30"
           fill="none"
@@ -225,15 +214,12 @@ const LAB_CARDS: LabCardConfig[] = [
           strokeWidth="2"
           strokeLinejoin="round"
         />
-        {/* Capacitor Plates (Right) */}
         <line x1="212" y1="52" x2="240" y2="52" stroke="#34D399" strokeWidth="2.5" />
         <line x1="212" y1="68" x2="240" y2="68" stroke="#34D399" strokeWidth="2.5" />
-        {/* Junction Nodes */}
         <circle cx="52" cy="30" r="3" fill="#10B981" />
         <circle cx="226" cy="30" r="3" fill="#10B981" />
         <circle cx="226" cy="92" r="3" fill="#10B981" />
         <circle cx="52" cy="92" r="3" fill="#10B981" />
-        {/* Component Labels */}
         <text x="115" y="16" fill="#6EE7B7" fontSize="9" fontFamily="monospace">
           R
         </text>
@@ -245,6 +231,61 @@ const LAB_CARDS: LabCardConfig[] = [
         </text>
         <text x="96" y="108" fill="#64748B" fontSize="9" fontFamily="monospace">
           τ = R · C
+        </text>
+      </svg>
+    ),
+  },
+  {
+    id: "thermo",
+    title: "Thermo & Fluids",
+    tag: "2 Interactive Chambers",
+    description:
+      "Ideal gas kinetic piston chamber with live P-V telemetry and Bernoulli Venturi fluid pressure simulation.",
+    icon: Flame,
+    accentBorder:
+      "hover:border-sky-500/60 focus-visible:ring-sky-400",
+    accentBadge:
+      "bg-sky-500/15 text-sky-300 border-sky-500/30",
+    accentAction: "text-sky-400 group-hover:text-sky-300",
+    renderDiagram: () => (
+      <svg
+        viewBox="0 0 280 120"
+        className="h-full w-full"
+        role="img"
+        aria-label="Ideal gas piston chamber and pressure-volume curve diagram"
+      >
+        {/* Piston Chamber */}
+        <rect
+          x="24"
+          y="26"
+          width="110"
+          height="68"
+          rx="6"
+          fill="#020617"
+          stroke="#38BDF8"
+          strokeWidth="1.75"
+        />
+        {/* Moving Piston Head */}
+        <line x1="94" y1="28" x2="94" y2="92" stroke="#F59E0B" strokeWidth="3" />
+        <line x1="94" y1="60" x2="132" y2="60" stroke="#94A3B8" strokeWidth="2" />
+        {/* Gas Particles */}
+        <circle cx="42" cy="44" r="3" fill="#38BDF8" />
+        <circle cx="66" cy="38" r="3" fill="#F97316" />
+        <circle cx="54" cy="64" r="3" fill="#38BDF8" />
+        <circle cx="78" cy="76" r="3" fill="#F97316" />
+        <circle cx="40" cy="80" r="3" fill="#38BDF8" />
+        {/* P-V Isotherm Curve */}
+        <line x1="158" y1="92" x2="256" y2="92" stroke="#334155" strokeWidth="1.2" />
+        <line x1="158" y1="24" x2="158" y2="92" stroke="#334155" strokeWidth="1.2" />
+        <path
+          d="M 168 32 Q 186 76 250 84"
+          fill="none"
+          stroke="#38BDF8"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <text x="172" y="22" fill="#7DD3FC" fontSize="9" fontFamily="monospace">
+          P·V = n·R·T
         </text>
       </svg>
     ),
@@ -263,7 +304,7 @@ export default function LabPreviewCards({ onSelectLab }: LabPreviewCardsProps) {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {LAB_CARDS.map((card) => {
           const Icon = card.icon;
           return (
@@ -273,7 +314,6 @@ export default function LabPreviewCards({ onSelectLab }: LabPreviewCardsProps) {
               onClick={() => onSelectLab(card.id)}
               className={`group text-left rounded-2xl border border-slate-800 bg-[#0F1626]/95 p-3.5 lg:p-4 transition hover:-translate-y-0.5 hover:bg-[#131C30] focus:outline-none focus-visible:ring-2 cursor-pointer motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${card.accentBorder}`}
             >
-              {/* Card Header */}
               <div className="flex items-center justify-between gap-2 mb-2.5">
                 <div className="flex items-center gap-2">
                   <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-700/80 bg-[#0B0F19]">
@@ -290,12 +330,10 @@ export default function LabPreviewCards({ onSelectLab }: LabPreviewCardsProps) {
                 </span>
               </div>
 
-              {/* Custom SVG Diagram */}
               <div className="mb-2.5 h-24 w-full overflow-hidden rounded-xl border border-slate-800/90 bg-[#0B0F19] p-1.5">
                 {card.renderDiagram()}
               </div>
 
-              {/* Description & Action */}
               <p className="text-xs text-slate-400 leading-snug mb-2.5 line-clamp-2">
                 {card.description}
               </p>
