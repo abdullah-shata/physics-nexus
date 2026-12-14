@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { CheckCircle2, Cpu, Flame, Home, Waves, Zap } from "lucide-react";
+import { CheckCircle2, Cpu, Flame, Home, LineChart, Waves, Zap } from "lucide-react";
 import type { LabId } from "../welcome/LabPreviewCards";
 
 interface WorkspaceHeaderProps {
@@ -10,6 +10,7 @@ interface WorkspaceHeaderProps {
   onSelectTab: (tab: LabId) => void;
   onGoHome: () => void;
   onOpenVerification?: () => void;
+  onOpenGraphs?: () => void;
 }
 
 export default function WorkspaceHeader({
@@ -17,6 +18,7 @@ export default function WorkspaceHeader({
   onSelectTab,
   onGoHome,
   onOpenVerification,
+  onOpenGraphs,
 }: WorkspaceHeaderProps) {
   return (
     <header className="border-b border-slate-800 bg-[#0F1626] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -114,6 +116,17 @@ export default function WorkspaceHeader({
             <span>Thermo &amp; Fluids</span>
           </button>
         </nav>
+
+        {onOpenGraphs && (
+          <button
+            type="button"
+            onClick={onOpenGraphs}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 px-3 py-2.5 text-xs font-semibold text-cyan-300 transition cursor-pointer"
+          >
+            <LineChart className="h-3.5 w-3.5 text-cyan-400" />
+            <span>Relations Graph</span>
+          </button>
+        )}
 
         {onOpenVerification && (
           <button
