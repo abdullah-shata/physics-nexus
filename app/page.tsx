@@ -29,7 +29,7 @@ const PEOPLE_PROFILES: PersonProfile[] = [
     name: "Prof. Mohamed Elborhame",
     group: "supervisor",
     badge: "Head of Basic Sciences Dept.",
-    role: "Professor of Mathematics and Mechanics",
+    role: "Professor of Engineering Mathematics",
     department: "Head of Basic Sciences Department — Faculty of AI (HUE)",
     initials: "ME",
     bio: "Head of the Basic Sciences Department overseeing mathematical modeling, rigid-body dynamics formulations, and analytical telemetry validation across the platform.",
