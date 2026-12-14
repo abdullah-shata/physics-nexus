@@ -9,6 +9,7 @@ import WelcomeScreen from "../components/welcome/WelcomeScreen";
 import type { LabId } from "../components/welcome/LabPreviewCards";
 import WorkspaceHeader from "../components/workspace/WorkspaceHeader";
 import VerificationModal from "../components/workspace/VerificationModal";
+import PhysicsGraphsModal from "../components/workspace/PhysicsGraphsModal";
 
 type AppView = "welcome" | "workspace";
 
@@ -130,6 +131,7 @@ export default function PhysicsNexus() {
   const [activeTab, setActiveTab] = useState<LabId>("mechanics");
   const [isCreditsOpen, setIsCreditsOpen] = useState(false);
   const [isVerifyOpen, setIsVerifyOpen] = useState(false);
+  const [isGraphsOpen, setIsGraphsOpen] = useState(false);
   const [selectedPerson, setSelectedPerson] = useState<PersonProfile | null>(null);
 
   const handleLaunchLab = (lab: LabId) => {
@@ -395,6 +397,7 @@ export default function PhysicsNexus() {
         onSelectTab={setActiveTab}
         onGoHome={() => setView("welcome")}
         onOpenVerification={() => setIsVerifyOpen(true)}
+        onOpenGraphs={() => setIsGraphsOpen(true)}
       />
 
       <main className="flex-1 p-3 sm:p-6">
@@ -408,6 +411,11 @@ export default function PhysicsNexus() {
         isOpen={isVerifyOpen}
         onClose={() => setIsVerifyOpen(false)}
         activeTab={activeTab}
+      />
+
+      <PhysicsGraphsModal
+        isOpen={isGraphsOpen}
+        onClose={() => setIsGraphsOpen(false)}
       />
 
       <footer className="border-t border-slate-800/80 bg-[#0F1626] px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
