@@ -47,28 +47,7 @@ const PEOPLE_PROFILES: PersonProfile[] = [
     github: "",
     linkedin: "",
   },
-  {
-    name: "Eng. Nourhan Mahnah",
-    group: "supervisor",
-    badge: "Teaching Assistant",
-    role: "Teaching Assistant, Physics",
-    department: "Faculty of Artificial Intelligence — HUE",
-    initials: "NM",
-    bio: "Co-supervising laboratory verification tasks, circuit experiments, and student lab guide workflows.",
-    github: "",
-    linkedin: "",
-  },
-  {
-    name: "Eng. Arwa Mohamed",
-    group: "supervisor",
-    badge: "Teaching Assistant",
-    role: "Teaching Assistant, Physics",
-    department: "Faculty of Artificial Intelligence — HUE",
-    initials: "AM",
-    bio: "Co-supervising experimental setups, live measurement criteria, and academic evaluation benchmarks.",
-    github: "",
-    linkedin: "",
-  },
+  
 
   // Development Team
   {
