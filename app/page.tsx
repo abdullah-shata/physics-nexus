@@ -407,6 +407,7 @@ export default function PhysicsNexus() {
       <VerificationModal
         isOpen={isVerifyOpen}
         onClose={() => setIsVerifyOpen(false)}
+        activeTab={activeTab}
       />
 
       <footer className="border-t border-slate-800/80 bg-[#0F1626] px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
